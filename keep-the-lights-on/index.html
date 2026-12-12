@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keep the Lights On!</title>
+<meta name="claude:search" content="A kids' power grid operator puzzle game on a big cartoon town map. Players tap + and − on power plants to balance a seesaw of power made versus power needed, flip switches to reroute around outages caused by squirrels, jellyfish, UFOs and solar storms, and use a grid battery to save sunshine for night. Hours advance automatically once the puzzle is solved.">
+<style>
+/* VOICE: playful cartoon, few words, lots of motion
+   IDEA: a toy-town grid control board
+   PICTURE: the full-width town map with glowing wires and a balance seesaw
+   COLOUR/TYPE: sky blue, grass green, electric yellow, navy ink; Baloo 2
+   LAYOUT: slim header, huge map, slim forecast strip */
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap');
+:root{color-scheme:light;--sky:#bfe3ff;--navy:#1d2b4a;--paper:#fffaf0;--yel:#facc15}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.35 "Baloo 2","Trebuchet MS",system-ui,sans-serif;background:var(--sky);color:var(--navy);overflow-x:clip}
+button{font:inherit;cursor:pointer;border:3px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);min-height:44px;padding:4px 14px;font-weight:700}
+button:focus-visible,[tabindex]:focus-visible{outline:4px solid #2563eb;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:1400px;margin:0 auto;padding:8px}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:16px;padding:4px 10px}
+header h1{font-size:20px;margin:0 auto 0 0;line-height:1.1}
+header h1 small{display:block;font-size:13px;font-weight:500;color:#cbd5e1}
+.pill{background:#0f172a;border-radius:12px;padding:2px 10px;font-weight:800;white-space:nowrap}
+.clock{font-size:22px;color:var(--yel)}
+header button{border-color:#fff;background:transparent;color:#fff;min-height:38px}
+.score{display:flex;align-items:center;gap:10px;background:#0f172a;border-radius:12px;padding:2px 12px}
+.sc{font-size:26px;font-weight:800;color:var(--yel);min-width:72px;text-align:right;display:inline-block}
+.sc small{font-size:12px;color:#cbd5e1;margin-left:3px}
+.sbar{position:relative;width:200px;height:14px;background:#334155;border-radius:7px}
+#sfill{height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#facc15,#4ade80);transition:width .9s ease-out}
+.sbar i{position:absolute;top:-10px;transform:translateX(-50%);font-style:normal;font-size:20px;color:#64748b;transition:color .3s}
+.sbar i.got{color:#facc15;animation:bump .6s}
+.streak{font-size:20px;font-weight:800;color:#fb923c}
+.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.4)}}
+.mapscroll{overflow-x:auto;margin-top:8px;border-radius:18px;border:4px solid var(--navy);background:#8fd96b}
+.mapin{position:relative;min-width:760px}
+#base svg{display:block;width:100%;height:auto;max-height:calc(100vh - 235px);user-select:none}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wob{animation:wob .25s 4}
+@keyframes wob{25%{transform:rotate(-.6deg)}75%{transform:rotate(.6deg)}}
+.dim{animation:dim .9s}
+@keyframes dim{30%,60%{filter:brightness(.45)}}
+#toasts{position:absolute;left:21%;bottom:2%;display:flex;flex-direction:column;gap:6px;width:min(360px,38%);pointer-events:none}
+.toast{pointer-events:auto;background:var(--paper);border:3px solid var(--navy);border-radius:16px;padding:4px 10px;display:flex;gap:8px;align-items:center;animation:tin .35s ease-out;box-shadow:0 4px 0 var(--navy)}
+.toast .e{font-size:34px;line-height:1}
+.toast b{display:block;line-height:1.1}
+.toast details{font-size:13px}
+.toast summary{cursor:pointer;color:#0369a1;font-weight:700}
+@keyframes tin{from{transform:translateY(30px) scale(.8);opacity:0}}
+.toast.out{animation:tout .4s forwards}
+@keyframes tout{to{transform:translateX(-40px);opacity:0}}
+#hint{position:absolute;left:50%;top:33%;transform:translateX(-50%);background:#fff;border:3px solid var(--navy);border-radius:16px;padding:6px 12px;font-weight:700;max-width:420px;display:none}
+#hint.show{display:block;animation:tin .25s}
+#hint ul{margin:0;padding-left:18px}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;background:var(--paper);border:3px solid var(--navy);border-radius:16px;padding:4px 8px;font-size:14px}
+.scale{width:240px;flex:none;height:auto}
+@media(max-width:700px){.scale{width:180px}}
+.chart{flex:1;display:flex;gap:10px;width:100%;align-items:stretch}
+.cl{display:flex;flex-direction:column;gap:2px;font-size:12px;justify-content:center;white-space:nowrap}
+.cl b{font-size:14px}.cl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.hrs{display:flex;gap:4px;flex:1;align-items:flex-end;overflow-x:auto}
+.hc{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;border-radius:8px;padding:2px 0}
+.hc.now{background:#fde68a;outline:3px solid #1d2b4a}
+.hc .ic{font-size:13px;height:18px;line-height:18px}
+.hc .col{position:relative;width:70%;max-width:44px;height:56px;margin-top:16px;display:flex;align-items:flex-end;justify-content:center}
+.hc .dm{position:relative;width:100%;border-radius:5px 5px 2px 2px;border:2px solid #1d2b4a;transition:height .4s;display:flex;justify-content:center}
+.hc .dm b{position:absolute;top:-17px;font-size:12px}
+.hc .sun{position:absolute;bottom:0;left:-6px;right:-6px;background:#fde047;opacity:.55;border-radius:4px}
+.hc .hl{font-size:12px;font-weight:700}
+.hc.done .hl{color:#475569}
+.fc{display:inline-flex;flex-direction:column;align-items:center;background:#fff;border:2px solid var(--navy);border-radius:10px;padding:0 8px;line-height:1.2}
+.fc b{font-size:16px}
+.lg{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--navy)}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal{background:var(--paper);border:5px solid var(--navy);border-radius:24px;max-width:440px;width:100%;padding:16px 20px;text-align:center;animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.modal .big{font-size:72px;line-height:1;display:inline-block;animation:bounce 1s ease-in-out infinite}
+@keyframes bounce{50%{transform:translateY(-8px) rotate(-5deg)}}
+.modal h3{font-size:28px;margin:6px 0;line-height:1.1}
+.modal p{margin:6px 0;font-size:18px}
+.modal details{text-align:left;background:#e0f2fe;border-radius:12px;padding:4px 10px;margin-top:8px;font-size:15px}
+.modal summary{cursor:pointer;font-weight:700;color:#0369a1}
+.stars{font-size:48px;letter-spacing:4px}
+.stars span{display:inline-block;animation:pop .4s both}
+.go{background:var(--yel);min-width:150px;font-size:22px;margin-top:10px;box-shadow:0 4px 0 var(--navy)}
+.menu{background:var(--paper);border:4px solid var(--navy);border-radius:24px;padding:18px;margin-top:8px}
+.menu h2{font-size:clamp(28px,5vw,46px);margin:0;line-height:1.05}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px}
+.lv button{text-align:left;padding:10px 12px;border-radius:18px;display:grid;grid-template-columns:48px 1fr;gap:2px 8px;align-items:center}
+.lv .le{font-size:40px;grid-row:span 3}
+.lv b{font-size:19px;line-height:1.1}
+.lv span{font-weight:500;font-size:14px}
+.lv .st{color:#eab308;font-size:18px}
+/* svg classes */
+.clk{cursor:pointer}
+.flow{stroke-dasharray:6 14;animation:dash .7s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.over{animation:dash .7s linear infinite,blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.3}}
+.dark{filter:grayscale(1);opacity:.5}
+.bob{animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.puff{transform-box:fill-box;transform-origin:center;animation:puff 2.4s ease-out infinite}
+@keyframes puff{from{transform:translate(0,0) scale(.5);opacity:.85}to{transform:translate(14px,-56px) scale(1.7);opacity:0}}
+.glow{animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{50%{opacity:.4}}
+.ring{animation:ring var(--t) linear both;animation-delay:var(--d)}
+@keyframes ring{from{stroke-dashoffset:151}to{stroke-dashoffset:0}}
+.shake{animation:shake .3s 3}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fx-run{animation:run .9s ease-out both}
+@keyframes run{from{transform:translate(var(--dx),var(--dy))}to{transform:none}}
+.fx-burst{transform-box:fill-box;transform-origin:center;animation:burst .7s ease-out both}
+@keyframes burst{from{transform:scale(.2);opacity:1}to{transform:scale(2.4);opacity:0}}
+.fx-rise{animation:rise 1.8s ease-out both}
+@keyframes rise{from{transform:translateY(10px);opacity:0}20%{opacity:1}to{transform:translateY(-70px);opacity:0}}
+.fx-flash{animation:flash .6s both}
+@keyframes flash{0%,30%{opacity:.85}100%{opacity:0}}
+.fx-pop{transform-box:fill-box;transform-origin:center;animation:pop2 1s ease-out both}
+@keyframes pop2{0%{transform:scale(0)}35%{transform:scale(1.5)}100%{transform:scale(1) translateY(-40px);opacity:0}}
+.fx-fall{animation:fall .7s ease-in both}
+@keyframes fall{from{transform:translate(260px,-320px)}to{transform:none}}
+.fx-drift{animation:drift 1.6s ease-out both}
+@keyframes drift{from{transform:translateX(-140px);opacity:0}to{transform:none;opacity:1}}
+.fx-ufo{animation:ufo 1.4s ease-out both}
+@keyframes ufo{from{transform:translate(-300px,-200px) scale(.4)}to{transform:none}}
+.fx-aur{animation:aur 2s ease-in-out both}
+.drain{transform-box:fill-box;transform-origin:left;animation:drain 25s linear both}
+@keyframes drain{to{transform:scaleX(0)}}
+.goalin{animation:gin .5s ease-out}
+@keyframes gin{from{transform:translateY(-40px);opacity:0}}
+.conf{transform-box:fill-box;transform-origin:center;animation:conf 1.3s ease-out both}
+@keyframes conf{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.fly{animation:fly 1s ease-in both}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:.3}}
+.big-pop{transform-box:fill-box;transform-origin:center;animation:bigpop 1.4s ease-out both}
+@keyframes bigpop{0%{transform:scale(0) rotate(-12deg)}25%{transform:scale(1.25) rotate(4deg)}45%{transform:scale(1) rotate(0)}80%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
+@keyframes aur{0%{opacity:0}40%{opacity:.7}100%{opacity:0}}
+</style>
+<div id="app"></div>
+<script>
+{
+const W=1100,H=650,COUNT=2200,SPEED=30,SPEEDMS=25000;
+const BASE_NODES={
+ nuclear:{x:110,y:85,kind:'plant',emoji:'⚛️',name:'Nuclear Plant',fill:'#c4b5fd'},
+ gas:{x:110,y:230,kind:'plant',emoji:'🏭',name:'Gas Plant',fill:'#fdba74'},
+ solar:{x:110,y:375,kind:'plant',emoji:'☀️',name:'Solar Farm',fill:'#fde68a'},
+ battery:{x:110,y:520,kind:'plant',emoji:'🔋',name:'Big Battery',fill:'#86efac'},
+ hub:{x:340,y:330,kind:'sub',name:'Main Substation'},
+ north:{x:620,y:190,kind:'sub',name:'North Substation'},
+ south:{x:620,y:510,kind:'sub',name:'South Substation'},
+ downtown:{x:620,y:350,kind:'load',emoji:'🏙️',name:'Downtown',prio:2},
+ homes:{x:920,y:105,kind:'load',emoji:'🏘️',name:'Maple Street Homes',prio:4},
+ school:{x:920,y:260,kind:'load',emoji:'🏫',name:'School',prio:3},
+ hospital:{x:920,y:440,kind:'load',emoji:'🏥',name:'Hospital',prio:9},
+ stadium:{x:920,y:585,kind:'load',emoji:'🏟️',name:'Stadium',prio:1}
+};
+const BASE_LINES=[
+ {id:'p_nuclear',a:'nuclear',b:'hub',plant:true},{id:'p_gas',a:'gas',b:'hub',plant:true},
+ {id:'p_solar',a:'solar',b:'hub',plant:true},{id:'p_battery',a:'battery',b:'hub',plant:true},
+ {id:'hn',a:'hub',b:'north',cap:10,sw:true,def:true,name:'North line'},
+ {id:'hd',a:'hub',b:'downtown',cap:8,sw:true,def:true,name:'Middle line'},
+ {id:'hs',a:'hub',b:'south',cap:7,sw:true,def:true,name:'South line'},
+ {id:'nh',a:'north',b:'homes',cap:8,name:'Homes line'},
+ {id:'ns',a:'north',b:'school',cap:5,name:'School line'},
+ {id:'sh',a:'south',b:'hospital',cap:5,name:'Hospital line'},
+ {id:'ss',a:'south',b:'stadium',cap:5,name:'Stadium line'},
+ {id:'tn',a:'downtown',b:'north',cap:5,sw:true,def:false,name:'North connector'},
+ {id:'ts',a:'downtown',b:'south',cap:5,sw:true,def:false,name:'South connector'}
+];
+let NODES=BASE_NODES,LINES=BASE_LINES,LBY=Object.fromEntries(LINES.map(l=>[l.id,l]));
+function buildMap(perm,capd){
+ NODES=JSON.parse(JSON.stringify(BASE_NODES));
+ for(const [slot,id] of Object.entries(perm)){NODES[id].x=BASE_NODES[slot].x;NODES[id].y=BASE_NODES[slot].y}
+ LINES=BASE_LINES.map(l=>{const m={...l,a:perm[l.a]||l.a,b:perm[l.b]||l.b};if(m.cap)m.cap=Math.max(3,m.cap+(capd[l.id]||0));if(!l.plant&&!l.sw)m.name=NODES[m.b].name+' line';return m});
+ LBY=Object.fromEntries(LINES.map(l=>[l.id,l]));
+}
+const SUN={7:1,8:2,9:3,10:4,11:4,12:4,13:4,14:3,15:3,16:2,17:1};
+const BREAK=new Set(['squirrel','cow','kite','truck','lightning','balloon','beaver','snake','meteor','tornado','solarstorm']);
+const EV={
+ squirrel:{e:'🐿️',t:'Nutsy the Squirrel strikes!',f:'Squirrels really are one of the most common causes of power outages. Power companies put plastic guards on equipment to keep them off.'},
+ cow:{e:'🐄',t:'A cow knocked over a pole!',f:'When a line breaks, grid operators flip switches to send power around it while crews fix it.'},
+ kite:{e:'🪁',t:'Kite stuck in the wires!',f:'Never fly a kite near power lines! If one gets stuck, stay away and ask a grown-up to call the power company.'},
+ truck:{e:'🚚',t:'Ice cream truck bumped a pole!',f:'Line crews work day and night, in all kinds of weather, to fix broken poles and wires.'},
+ lightning:{e:'🌩️',t:'KA-BOOM! Lightning!',f:'Lightning can knock out power lines. Switches called reclosers try to turn a line back on all by themselves.'},
+ balloon:{e:'🎈',t:'Runaway shiny balloon!',f:'Shiny metal-coated balloons carry electricity. When they float into power lines they cause real outages, so keep them tied down!'},
+ beaver:{e:'🦫',t:'A beaver chewed a tree onto the wires!',f:'Beavers sometimes gnaw through trees that then fall onto power lines.'},
+ snake:{e:'🐍',t:'A snake slithered into the wires!',f:'Snakes sometimes climb into electrical equipment looking for warm spots or bird eggs, and cause outages.'},
+ meteor:{e:'☄️',t:'METEOR!',f:'Tiny bits of space rock fall to Earth every day, but almost all are as small as sand. A meteor hitting a power line would be super rare!'},
+ tornado:{e:'🌪️',t:'Tornado!',f:'Storms cause most of the big power outages in the United States.'},
+ solarstorm:{e:'🌞',t:'Solar storm from space!',f:'Storms on the Sun can disturb power grids on Earth. In 1989, a solar storm caused a huge blackout in Quebec, Canada.'},
+ heat:{e:'🥵',t:'Heat wave! Air conditioners on!',f:'On hot summer afternoons, air conditioners make electricity use jump way up.'},
+ game:{e:'🏈',t:'Big game at the Stadium!',f:'Stadium lights and giant screens can use as much electricity as hundreds of homes.'},
+ halftime:{e:'🍿',t:'Halftime snack attack!',f:'In Britain, millions of people switch on kettles at once during TV breaks. Grid operators plan ahead for these "TV pickups".'},
+ gamers:{e:'🎮',t:'Video game tournament!',f:'Everything that plugs in uses electricity: game consoles, TVs, fridges, even phone chargers.'},
+ evcars:{e:'🚗',t:'Everyone plugs in their electric cars!',f:'Electric cars charge from the grid. When lots of people plug in after work, power use goes up.'},
+ ufo:{e:'🛸',t:'A UFO is sucking power from Downtown!',f:'No aliens so far! But grid operators really do get sudden surprises and have only seconds to react.'},
+ cloudy:{e:'☁️',t:'Clouds over the Solar Farm',f:'Solar panels make less power under clouds and none at night.'},
+ eclipse:{e:'🌑',t:'Solar eclipse! The sun goes dark!',f:'During the 2017 and 2024 solar eclipses, US grid operators planned for solar power to drop and then come back.'},
+ gastrip:{e:'🔧',t:'Gas plant breakdown!',f:'Grid operators keep spare power ready in case a plant breaks suddenly. It is called "reserve".'},
+ jellyfish:{e:'🪼',t:'Jellyfish clogged the Nuclear Plant!',f:'Swarms of jellyfish have really clogged the cooling-water pipes of nuclear plants, forcing them to shut down for a while.'},
+ surprise:{e:'📈',t:'More power needed than forecast!',f:'Forecasts are smart guesses. Real power use is always a little different, so operators adjust all day long.'},
+ schoolbell:{e:'🔔',t:'School is starting!',f:'Schools use lots of electricity for lights, computers, and heating or cooling.'}
+};
+const FORECAST=new Set(['heat','game','halftime','gamers','evcars','cloudy','eclipse']);
+const MODS={heat:{homes:2,downtown:1},halftime:{homes:2},gamers:{homes:2},evcars:{homes:2},ufo:{downtown:3}};
+const ALL=Object.keys(NODES);
+const LEVELS=[
+ {key:'first',e:'👷',name:'First Shift',blurb:'Level the scale',start:6,end:11,
+  nodes:['nuclear','gas','solar','hub','north','homes','school'],plants:{nuclear:{start:3,max:6},gas:{max:6}},
+  intro:{e:'👷',t:'Level the scale!',p:'Add up what the buildings need. Set your plants so you make exactly that much (count the free ☀️ sun power too: you can\'t control it!). Then press RUN.',f:'Power plants have to make exactly as much electricity as people use, every second of every day.'},
+  events:[{at:8,type:'schoolbell'}]},
+ {key:'nutsy',e:'🐿️',name:'Nutsy Strikes!',blurb:'Reroute around breaks',start:12,end:17,
+  nodes:['nuclear','gas','solar','hub','north','homes','school','downtown'],plants:{nuclear:{start:4,max:8},gas:{max:4}},
+  intro:{e:'🐿️',t:'Nutsy is loose!',p:'Broken line? Tap an OFF switch to turn it ON and send power another way. Don\'t overfill a line: 5/5 is full!',f:'Wires get hot when they carry lots of power. If one carries too much, safety switches cut it off.'},
+  events:[{at:13,dur:3,type:'squirrel',line:'hn'},{at:15,dur:2,type:'gamers'}]},
+ {key:'heat',e:'🌡️',name:'Heat Wave Ahead',blurb:'Nuclear is slow: plan ahead',start:10,end:17,
+  nodes:['nuclear','gas','solar','battery','hub','north','south','downtown','homes','school','hospital'],plants:{nuclear:{start:6,max:9},gas:{max:4}},battery:{start:2,cap:4,rate:2},
+  intro:{e:'🌡️',t:'Heat wave this afternoon!',p:'The Nuclear Plant is slow 🐌: only 1 step per hour. Watch the forecast and turn it up early. A small 🔋 battery can help. Keep the 🏥 lit!',f:'Nuclear plants run best at steady power and change slowly. Gas "peaker" plants can start in minutes.'},
+  events:[{at:11,type:'surprise',load:'homes',amt:1},{at:15,type:'surprise',load:'downtown',amt:1},{at:14,dur:4,type:'heat'},{at:16,dur:2,type:'lightning',line:'hd'}]},
+ {key:'sunny',e:'🔋',name:'Sunny Savings',blurb:'Save sunshine in the battery',start:11,end:20,solarMult:2,
+  nodes:['nuclear','gas','solar','battery','hub','north','south','downtown','homes','hospital'],plants:{nuclear:{start:3,max:4},gas:{max:2}},battery:{start:0,cap:8,rate:3},
+  intro:{e:'🌞',t:'Too much sun, then none!',p:'At noon the giant Solar Farm makes too much. Tonight it makes nothing. Tap ⬇ to fill the 🔋, and ⬆ to use it later.',f:'Big grid batteries soak up extra solar power in the day and give it back in the evening. They can switch on in less than a second.'},
+  events:[{at:13,dur:1,type:'eclipse'},{at:16,type:'surprise',load:'homes',amt:1}]},
+ {key:'game',e:'🏈',name:'Big Game Night',blurb:'Sunset, stadium, battery',start:16,end:22,
+  nodes:ALL,plants:{nuclear:{start:7,max:9},gas:{max:4}},battery:{start:6,cap:6,rate:2},
+  intro:{e:'🏈',t:'Big Game Night',p:'The sun is setting, the Stadium lights up, and a cow is on the loose!',f:'Solar power fades every evening just as people come home and turn things on. Operators call this the "duck curve".'},
+  events:[{at:17,type:'surprise',load:'downtown',amt:1},{at:18,dur:2,type:'cow',line:'hs'},{at:19,dur:3,type:'game'},{at:20,dur:1,type:'halftime'}]},
+ {key:'wild',e:'🤪',name:'Wild Wednesday',blurb:'Jellyfish, UFOs, space storms',start:9,end:16,
+  nodes:ALL.filter(n=>n!=='stadium'),plants:{nuclear:{start:7,max:9},gas:{max:5}},battery:{start:4,cap:6,rate:2},
+  intro:{e:'🤪',t:'Wild Wednesday',p:'Jellyfish, UFOs and storms from space. Expect anything!',f:'Real grids plan for many strange surprises. Operators practice with drills, just like fire drills.'},
+  events:[{at:10,dur:2,type:'jellyfish'},{at:12,dur:1,type:'ufo'},{at:13,dur:2,type:'balloon',line:'hd'},{at:14,dur:2,type:'solarstorm',line:'hs'},{at:16,dur:1,type:'evcars'},{at:15,type:'surprise',load:'homes',amt:1}]},
+ {key:'free',e:'🎲',name:'Whole Day',blurb:'6 AM to midnight, random chaos',start:6,end:23,random:true,
+  nodes:ALL,plants:{nuclear:{start:5,max:9},gas:{max:6}},battery:{start:3,cap:6,rate:2},
+  intro:{e:'🎲',t:'A whole day on the grid',p:'From 6 AM to midnight, with random surprises. How many stars can you get?',f:'In the US, the grid hums at 60 cycles per second. Too much or too little power makes it speed up or slow down.'}}
+];
+
+const fmt=h=>{h=((h%24)+24)%24;return (h%12===0?12:h%12)+(h<12?' AM':' PM')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let STARS={},BEST={};try{STARS=JSON.parse(localStorage.getItem('ktlo-stars-v2')||'{}');BEST=JSON.parse(localStorage.getItem('ktlo-best-v2')||'{}')}catch(e){}
+const saveStars=()=>{try{localStorage.setItem('ktlo-stars-v2',JSON.stringify(STARS));localStorage.setItem('ktlo-best-v2',JSON.stringify(BEST))}catch(e){}};
+const app=document.getElementById('app');
+let S=null;
+const $=id=>document.getElementById(id);
+
+function genRandom(L){
+ const ev=[];const r=n=>Math.floor(Math.random()*n);let once={},brokenUntil=0,tripUntil=0;
+ for(let h=L.start+1;h<L.end;h++){
+  if(Math.random()>0.45){if(Math.random()<.3)ev.push({at:h,type:'surprise',load:['homes','downtown'][r(2)],amt:1});continue}
+  const o=['squirrel','cow','kite','truck','lightning','balloon','beaver','snake','meteor','tornado','solarstorm','gamers','gastrip','jellyfish','ufo','ufo'];
+  if(h>=16)o.push('evcars');
+  if(!once.heat&&h>=11&&h<=15)o.push('heat','heat');
+  if(!once.game&&h>=17&&h<=20)o.push('game','game');
+  if(!once.eclipse&&h>=10&&h<=14)o.push('eclipse');
+  if(h>=8&&h<=14)o.push('cloudy');
+  const t=o[r(o.length)];
+  if(BREAK.has(t)){if(brokenUntil>h)continue;const dur=1+r(3);brokenUntil=h+dur;ev.push({at:h,dur,type:t,line:['hn','hd','hs'][r(3)]})}
+  else if(t==='gastrip'||t==='jellyfish'){if(tripUntil>h)continue;tripUntil=h+2;ev.push({at:h,dur:2,type:t})}
+  else if(t==='heat'){once.heat=1;ev.push({at:h,dur:3,type:t})}
+  else if(t==='game'){once.game=1;ev.push({at:h,dur:3,type:t},{at:h+1,dur:1,type:'halftime'})}
+  else if(t==='eclipse'){once.eclipse=1;ev.push({at:h,dur:1,type:t})}
+  else ev.push({at:h,dur:t==='ufo'?1:2,type:t});
+ }
+ return ev;
+}
+function baseDemand(id,h){
+ switch(id){
+  case 'homes':return h<6?2:h<=8?3:h<=15?2:h<=21?4:2;
+  case 'school':return h>=8&&h<=14?3:0;
+  case 'downtown':return h>=9&&h<=17?3:h>=18&&h<=21?2:1;
+  case 'hospital':return 2;
+  default:return 0;
+ }
+}
+const active=h=>S.events.filter(e=>h>=e.at&&h<e.at+(e.dur||1));
+function demand(id,h,fc){let d=baseDemand(id,h);if(d>0&&S.off&&S.off[id])d=Math.max(1,d+S.off[id]);for(const e of active(h)){if(fc&&!FORECAST.has(e.type))continue;if(e.type==='surprise'&&e.load===id)d+=e.amt;if(MODS[e.type]&&MODS[e.type][id])d+=MODS[e.type][id];if(e.type==='game'&&id==='stadium')d=Math.max(d,3)}return d}
+const broken=(id,h)=>active(h).find(e=>e.line===id&&BREAK.has(e.type));
+const solarOut=h=>{let s=(SUN[h]||0)*(S.L.solarMult||1);const a=active(h);if(a.some(e=>e.type==='eclipse'))return 0;if(a.some(e=>e.type==='cloudy'))s=Math.floor(s/2);return s};
+const gasDown=h=>active(h).some(e=>e.type==='gastrip');
+const nucDown=h=>active(h).some(e=>e.type==='jellyfish');
+const on=id=>S.enabled.has(id);
+const loadsOn=()=>S.L.nodes.filter(id=>NODES[id].kind==='load');
+const lineOn=l=>on(l.a)&&on(l.b);
+const B=()=>S.L.battery||{cap:6,rate:2};
+function nucRange(){const n=S.plants.nuclear,mx=S.L.plants.nuclear.max;return [Math.max(0,n.prev-1),Math.min(mx,n.prev+1)]}
+
+function network(h){
+ const usable=l=>lineOn(l)&&!broken(l.id,h)&&(!l.sw||S.sw[l.id]);
+ const parent={hub:null},q=['hub'];
+ while(q.length){const n=q.shift();for(const l of LINES){if(l.plant||!usable(l))continue;const m=l.a===n?l.b:l.b===n?l.a:null;if(m&&!(m in parent)){parent[m]={from:n,line:l.id};q.push(m)}}}
+ const flows={},path={};
+ for(const id of loadsOn()){
+  if(!(id in parent))continue;
+  path[id]=[];let n=id;while(parent[n]){path[id].push(parent[n].line);n=parent[n].from}
+  const d=demand(id,h);if(!S.paused.has(id)&&d>0)for(const lid of path[id])flows[lid]=(flows[lid]||0)+d;
+ }
+ const over=new Set(LINES.filter(l=>!l.plant&&lineOn(l)&&(flows[l.id]||0)>l.cap).map(l=>l.id));
+ return {parent,flows,path,over};
+}
+function loadStates(N,h){
+ const st={};
+ for(const id of loadsOn()){
+  const d=demand(id,h);let s;
+  if(d<=0)s='idle';else if(S.paused.has(id))s='paused';else if(!(id in N.parent))s='nopath';
+  else if(N.path[id].some(l=>N.over.has(l)))s='overload';else s='lit';
+  st[id]={s,d};
+ }
+ return st;
+}
+function summary(){
+ const h=S.h,N=network(h),st=loadStates(N,h),P=S.plants,b=P.battery,bc=B();
+ const nuc=on('nuclear')&&!nucDown(h)?P.nuclear.out:0,gas=on('gas')&&!gasDown(h)?P.gas.out:0,sol=on('solar')?solarOut(h):0;
+ const loadNeed=Object.values(st).filter(x=>x.s==='lit').reduce((a,x)=>a+x.d,0),base=nuc+gas+sol;
+ let use=0,chg=0;
+ if(on('battery')){if(b.mode==='use')use=Math.min(bc.rate,b.stored,Math.max(0,loadNeed-base));if(b.mode==='charge')chg=Math.min(bc.rate,bc.cap-b.stored,Math.max(0,base-loadNeed))}
+ return {N,st,nuc,gas,sol,use,chg,base,made:base+use,need:loadNeed+chg};
+}
+const gasMax=()=>S.L.plants.gas.max;
+function nucWarn(){
+ if(!on('nuclear'))return null;
+ const L=S.L,mx=L.plants.nuclear.max,[lo,hi]=nucRange(),cur=S.plants.nuclear.out,bc=B();
+ for(let k=1;k<=3&&S.h+k<=L.end;k++){
+  const hh=S.h+k,need=loadsOn().reduce((a,id)=>a+demand(id,hh,true),0),sol=on('solar')?solarOut(hh):0,bat=on('battery')?bc.rate:0;
+  if(need>Math.min(mx,cur+k)+(on('gas')?L.plants.gas.max:0)+sol+bat&&cur<hi)return 'up';
+  if(Math.max(0,cur-k)+sol-bat>need&&cur>lo)return 'down';
+ }
+ return null;
+}
+function solved(sm){
+ if(Object.values(sm.st).some(x=>x.d>0&&x.s!=='lit'))return false;
+ return sm.made===sm.need;
+}
+
+function vary(L){
+ const loads=L.nodes.filter(id=>BASE_NODES[id].kind==='load'),r=n=>Math.floor(Math.random()*n),ns=L.plants.nuclear;
+ for(let t=0;t<80;t++){
+  const sh=[...loads];for(let i=sh.length-1;i>0;i--){const j=r(i+1);[sh[i],sh[j]]=[sh[j],sh[i]]}
+  const perm={};loads.forEach((slot,i)=>perm[slot]=sh[i]);
+  const capd={};BASE_LINES.forEach(l=>{if(l.cap)capd[l.id]=r(3)-1});
+  S.off={};loads.forEach(id=>S.off[id]=r(3)-1);
+  const n=Math.max(0,Math.min(ns.max,ns.start+r(3)-1));S.plants.nuclear.out=S.plants.nuclear.prev=n;
+  if(L.random)S.events=genRandom(L);
+  buildMap(perm,capd);
+  if(feasible())return;
+ }
+ buildMap({},{});S.off={};S.plants.nuclear.out=S.plants.nuclear.prev=ns.start;
+ if(L.random){for(let t=0;t<40;t++){S.events=genRandom(L);if(feasible())break}}
+}
+function feasible(){
+ const L=S.L,sws=LINES.filter(l=>l.sw&&lineOn(l)).map(l=>l.id),save=S.sw;
+ for(let h=L.start;h<=L.end;h++){
+  let ok=false;
+  for(let m=0;m<(1<<sws.length)&&!ok;m++){S.sw={};sws.forEach((id,i)=>S.sw[id]=!!(m>>i&1));ok=Object.values(loadStates(network(h),h)).every(x=>x.d<=0||x.s==='lit')}
+  if(!ok){S.sw=save;return false}
+ }
+ S.sw=save;
+ const P=L.plants,bc=B(),hasB=on('battery');
+ let st=new Set([S.plants.nuclear.out+','+(hasB?S.plants.battery.stored:0)]);
+ for(let h=L.start;h<=L.end;h++){
+  const need=loadsOn().reduce((a,id)=>a+demand(id,h),0),sol=on('solar')?solarOut(h):0,nd=nucDown(h),gm=on('gas')&&!gasDown(h)?P.gas.max:0,nx=new Set();
+  for(const k of st){const [prev,sto]=k.split(',').map(Number);
+   for(let n=Math.max(0,prev-1);n<=Math.min(P.nuclear.max,prev+1);n++)for(let g=0;g<=gm;g++){const b0=(nd?0:n)+g+sol;
+    for(const m of hasB?['off','use','charge']:['off']){const use=m==='use'?Math.min(bc.rate,sto,Math.max(0,need-b0)):0,chg=m==='charge'?Math.min(bc.rate,bc.cap-sto,Math.max(0,b0-need)):0;
+     if(b0+use===need+chg)nx.add(n+','+(sto+chg-use))}}}
+  if(!nx.size)return false;st=nx;
+ }
+ return true;
+}
+function newGame(i){
+ const L=LEVELS[i];
+ S={li:i,L,h:L.start,events:L.random?genRandom(L):L.events.map(e=>({...e})),enabled:new Set(L.nodes),sw:{},paused:new Set(),
+  plants:{nuclear:{out:L.plants.nuclear.start,prev:L.plants.nuclear.start},gas:{out:0},battery:{mode:'off',stored:L.battery?L.battery.start:0}},
+  phase:'plan',result:null,log:[],cost:0,hintUsed:{},hold:false,hint:false,ang:0,holdUntil:0,modal:{...L.intro,intro:true}};
+ vary(L);
+ LINES.forEach(l=>{if(l.sw)S.sw[l.id]=l.def});
+ S.score=0;S.streak=0;S.max=0;
+ for(let h=L.start,k=1;h<=L.end;h++,k++)S.max+=10*loadsOn().reduce((a,id)=>a+demand(id,h),0)+25*Math.min(k,5);
+ app.innerHTML=`<header><h1>Keep the Lights On!<small>${L.e} ${L.name}</small></h1><span class="streak" id="stk"></span><div class="score"><span class="sc" id="scn">0<small>pts</small></span><div class="sbar" aria-label="Score progress"><div id="sfill"></div><i style="left:50%">★</i><i style="left:80%">★</i><i style="left:100%">★</i></div></div><button onclick="menu()">Menu</button></header>
+ <div class="mapscroll"><div class="mapin" id="mapin"><div id="base"></div><svg id="fx" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg><div id="hint"></div><div id="toasts"></div></div></div>
+ <div class="bar" id="bar"></div><div id="modal"></div>`;
+ const base=$('base');
+ base.addEventListener('click',onMapClick);
+ base.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onMapClick(e)}});
+ startHour();
+}
+function onMapClick(e){
+ if(S.modal)return;
+ const t=e.target.closest('[data-act],[data-sw],[data-load]');if(!t)return;
+ if(S.phase==='report'&&t.dataset.act==='next'){advance();return}
+ if(S.phase!=='plan')return;
+ const P=S.plants;
+ if(t.dataset.sw){const id=t.dataset.sw;if(!broken(id,S.h))S.sw[id]=!S.sw[id]}
+ else if(t.dataset.load){const id=t.dataset.load;S.paused.has(id)?S.paused.delete(id):S.paused.add(id)}
+ else{
+  const a=t.dataset.act;
+  if(a==='nuc+'||a==='nuc-'){const [lo,hi]=nucRange();P.nuclear.out=Math.max(lo,Math.min(hi,P.nuclear.out+(a==='nuc+'?1:-1)))}
+  if(a==='gas+'||a==='gas-')P.gas.out=Math.max(0,Math.min(gasMax(),P.gas.out+(a==='gas+'?1:-1)));
+  if(a.startsWith('bat:'))P.battery.mode=a.slice(4);
+  if(a==='hint'){S.hint=!S.hint;if(S.hint&&!S.hintUsed[S.h]){S.hintUsed[S.h]=1;const f=S.score;S.score=Math.max(0,S.score-15);fx(bigText(GX+160,190,'−15',30,'#fca5a5'),1400);countUp(f,S.score)}}
+  if(a==='run'){doRun();return}
+ }
+ render();
+}
+function startHour(){
+ const evs=S.events.filter(e=>e.at===S.h);
+ evs.forEach((e,i)=>setTimeout(()=>{toast(e);fxEvent(e)},i*700));
+ S.holdUntil=Date.now()+(evs.length?1500+evs.length*700:300);
+ S.hourT0=S.holdUntil;S.solvedAt=null;S.newHour=true;render();S.newHour=false;
+}
+function doRun(){
+ if(S.phase!=='plan')return;
+ const res=resolve();S.result=res;S.log.push(res);S.phase='report';S.hint=false;
+ render();fxHourDone(res);
+}
+function resolve(){
+ const sm=summary(),res={h:S.h,loads:{}},served=[],b=S.plants.battery,bc=B();
+ for(const id in sm.st){res.loads[id]={...sm.st[id]};if(sm.st[id].s==='lit')served.push(id)}
+ const canUse=on('battery')&&b.mode==='use'?Math.min(bc.rate,b.stored):0;
+ let need=served.reduce((a,id)=>a+sm.st[id].d,0);
+ served.sort((a,b)=>NODES[a].prio-NODES[b].prio);
+ while(sm.base+canUse<need&&served.length){const id=served.shift();res.loads[id].s='short';need-=sm.st[id].d}
+ const use=Math.min(canUse,Math.max(0,need-sm.base));
+ const chg=on('battery')&&b.mode==='charge'?Math.min(bc.rate,bc.cap-b.stored,Math.max(0,sm.base-need)):0;
+ res.wobble=sm.base+use-need-chg>0;res.made=sm.made;res.need=sm.need;res.gap=sm.made-sm.need;
+ if(on('battery'))b.stored+=chg-use;
+ S.cost+=sm.nuc+3*sm.gas;
+ S.plants.nuclear.prev=S.plants.nuclear.out;
+ const ls=Object.values(res.loads).filter(x=>x.d>0);
+ res.total=ls.length;res.lit=ls.filter(x=>x.s==='lit').length;
+ res.hosp=!res.loads.hospital||res.loads.hospital.d===0||res.loads.hospital.s==='lit';
+ res.perfect=res.lit===res.total&&!res.wobble;
+ const lost=S.streak>=2&&!res.perfect;
+ S.streak=res.perfect?S.streak+1:0;res.streak=S.streak;res.lostStreak=lost;
+ res.pts=10*Object.values(res.loads).filter(x=>x.s==='lit').reduce((a,x)=>a+x.d,0)+(res.perfect?25*Math.min(S.streak,5):0);
+ res.from=S.score;S.score+=res.pts;
+ return res;
+}
+function advance(){
+ S.result=null;
+ if(S.h>=S.L.end)return finish();
+ S.h++;S.phase='plan';S.plants.gas.out=Math.min(S.plants.gas.out,gasMax());
+ const [lo,hi]=nucRange();S.plants.nuclear.out=Math.max(lo,Math.min(hi,S.plants.nuclear.out));
+ startHour();
+}
+function finish(){
+ const tot=S.log.reduce((a,r)=>a+r.total,0),lit=S.log.reduce((a,r)=>a+r.lit,0);
+ const pct=tot?Math.round(100*lit/tot):100,wob=S.log.filter(r=>r.wobble).length,hosp=S.log.every(r=>r.hosp);
+ const r=S.score/S.max,stars=r>=1?3:r>=.8?2:r>=.5?1:0;
+ STARS[S.L.key]=Math.max(STARS[S.L.key]||0,stars);const nb=S.score>(BEST[S.L.key]||0);if(nb)BEST[S.L.key]=S.score;saveStars();
+ S.phase='done';S.modal={end:true,stars,pct,wob,hosp,best:nb};render();
+}
+window.closeModal=()=>{S.modal=null;S.holdUntil=Math.max(S.holdUntil,Date.now()+300);S.hourT0=S.holdUntil;render()};
+window.menu=()=>{S=null;renderMenu()};
+window.play=i=>newGame(i);
+
+/* ---------- effects ---------- */
+function fx(svg,ms){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=svg;$('fx').appendChild(g);setTimeout(()=>g.remove(),ms)}
+const at=(l,t)=>{const A=NODES[l.a],Bn=NODES[l.b];return [A.x+(Bn.x-A.x)*t,A.y+(Bn.y-A.y)*t]};
+const burst=(x,y,c,d)=>`<circle class="fx-burst" style="animation-delay:${d}s" cx="${x}" cy="${y}" r="26" fill="none" stroke="${c}" stroke-width="8"/><circle class="fx-burst" style="animation-delay:${d+.12}s" cx="${x}" cy="${y}" r="16" fill="${c}" opacity=".8"/>`;
+const emo=(x,y,e,size,cls,extra='')=>`<text class="${cls}" ${extra} x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="middle">${e}</text>`;
+function fxEvent(e){
+ const t=EV[e.type];
+ if(BREAK.has(e.type)){
+  const [x,y]=at(LBY[e.line],.55);
+  if(e.type==='lightning'){fx(`<rect class="fx-flash" width="${W}" height="${H}" fill="#fff"/><path class="fx-flash" d="M${x+20} 0 L${x-25} ${y*.5} L${x+15} ${y*.5} L${x-10} ${y}" stroke="#fde047" stroke-width="10" fill="none"/>${burst(x,y,'#facc15',.2)}`,1400);return}
+  if(e.type==='meteor'){fx(`<g class="fx-fall">${emo(x,y,'☄️',60,'')}</g>${burst(x,y,'#f97316',.65)}${burst(x,y,'#facc15',.8)}`,1700);return}
+  if(e.type==='solarstorm'){fx(`<rect class="fx-aur" width="${W}" height="${H}" fill="url(#aur)"/><defs><linearGradient id="aur" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></linearGradient></defs>${burst(x,y,'#a855f7',1)}`,2200);return}
+  fx(`<g class="fx-run" style="--dx:${e.type==='tornado'?-260:-160}px;--dy:-90px">${emo(x,y,t.e,54,e.type==='tornado'?'spin':'')}</g>${burst(x,y,'#facc15',.8)}${burst(x,y,'#ef4444',.95)}`,1900);
+  return;
+ }
+ if(MODS[e.type]||e.type==='game'||e.type==='surprise'){
+  const tgt=e.type==='game'?{stadium:3}:e.type==='surprise'?{[e.load]:e.amt}:MODS[e.type];
+  let s='';Object.entries(tgt).forEach(([id,v],i)=>{if(!on(id))return;const n=NODES[id];s+=`<g class="fx-rise" style="animation-delay:${i*.15}s">${emo(n.x,n.y-60,t.e,44,'')}<text x="${n.x+38}" y="${n.y-52}" font-size="26" font-weight="800" fill="#dc2626" stroke="#fff" stroke-width="5" paint-order="stroke">+${v}</text></g>`});
+  if(e.type==='ufo'){const n=NODES.downtown;s+=`<g class="fx-ufo">${emo(n.x,n.y-90,'🛸',64,'')}</g><polygon class="fx-aur" points="${n.x-14},${n.y-75} ${n.x+14},${n.y-75} ${n.x+50},${n.y+30} ${n.x-50},${n.y+30}" fill="#a3e635"/>`}
+  fx(s,2200);return;
+ }
+ const spot={cloudy:'solar',eclipse:'solar',gastrip:'gas',jellyfish:'nuclear',schoolbell:'school'}[e.type];
+ if(spot&&on(spot)){const n=NODES[spot];
+  let s=e.type==='jellyfish'?[0,1,2].map(i=>`<g class="fx-rise" style="animation-delay:${i*.2}s">${emo(n.x-30+i*30,n.y+20,'🪼',40,'')}</g>`).join(''):`<g class="fx-drift">${emo(n.x,n.y-10,t.e,64,'')}</g>`;
+  s+=burst(n.x,n.y,e.type==='schoolbell'?'#facc15':'#64748b',.5);fx(s,2000);
+ }
+}
+const GX=470;
+const bigText=(x,y,t,size,fill,d=0)=>`<text class="big-pop" style="animation-delay:${d}s" x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="800" fill="${fill}" stroke="#1d2b4a" stroke-width="7" paint-order="stroke" font-family="'Baloo 2',sans-serif">${t}</text>`;
+function fxHourDone(r){
+ let s='';const tx=W-20,ty=-10;
+ for(const [id,x] of Object.entries(r.loads)){if(x.d<=0)continue;const n=NODES[id];
+  if(x.s==='lit')s+=`<g class="fx-pop">${emo(n.x+28,n.y-40,'✨',34,'')}</g><g class="fly" style="animation-delay:.45s;--dx:${tx-n.x}px;--dy:${ty-n.y}px">${emo(n.x,n.y,'⭐',30,'')}</g>`;
+  else s+=emo(n.x,n.y,'❌',44,'fx-pop');}
+ if(r.perfect){
+  const cols=['#facc15','#f472b6','#60a5fa','#4ade80','#fb923c','#a78bfa'];
+  for(let i=0;i<36;i++){const a=Math.random()*Math.PI*2,d=120+Math.random()*260;s+=`<rect class="conf" style="--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d+120}px;--r:${Math.random()*720-360}deg;animation-delay:${Math.random()*.15}s" x="${GX-5}" y="96" width="10" height="16" rx="3" fill="${cols[i%6]}"/>`}
+  s+=bigText(GX,330,r.streak>=3?'AMAZING!':r.streak===2?'GREAT!':'PERFECT!',64,'#facc15');
+  s+=bigText(GX,390,`+${r.pts}`,46,'#4ade80',.15);
+  if(r.streak>=2)s+=bigText(GX,440,`🔥 ${r.streak} in a row!`,30,'#fb923c',.3);
+ }else{
+  s+=bigText(GX,330,`+${r.pts}`,46,'#fde68a');
+  s+=bigText(GX,385,r.lostStreak?'💔 Streak lost':r.lit<r.total?'Some lights went out':r.gap>0?`${r.gap} ⚡ too much!`:'Not balanced',26,'#fca5a5',.2);
+ }
+ fx(s,2000);
+ setTimeout(()=>countUp(r.from,S?S.score:0),800);
+ const m=$('mapin');
+ if(r.wobble){m.classList.remove('wob');void m.offsetWidth;m.classList.add('wob')}
+ if(r.lit<r.total){m.classList.remove('dim');void m.offsetWidth;m.classList.add('dim')}
+}
+function countUp(a,b){
+ const el=$('scn');if(!el)return;const t0=performance.now();
+ el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');
+ const step=t=>{const k=Math.min(1,(t-t0)/700);if(!$('scn'))return;$('scn').innerHTML=Math.round(a+(b-a)*k)+'<small>pts</small>';if(k<1)requestAnimationFrame(step)};
+ requestAnimationFrame(step);
+ scoreBar();
+}
+function scoreBar(){
+ if(!S||!$('sfill'))return;const r=S.score/S.max;
+ $('sfill').style.width=Math.min(100,100*r)+'%';
+ document.querySelectorAll('.sbar i').forEach((el,i)=>el.classList.toggle('got',r>=[.5,.8,1][i]));
+ $('stk').textContent=S.streak>=2?`🔥${S.streak}`:'';
+}
+function toast(e){
+ const t=EV[e.type],d=document.createElement('div');d.className='toast';
+ d.innerHTML=`<div class="e">${t.e}</div><div><b>${esc(t.t)}</b><details><summary>💡 Real fact</summary>${esc(t.f)}</details></div>`;
+ $('toasts').appendChild(d);
+ let keep=false;d.querySelector('details').addEventListener('toggle',ev=>{keep=ev.target.open;if(!keep)bye()});
+ const bye=()=>setTimeout(()=>{if(keep||!d.isConnected)return;d.classList.add('out');setTimeout(()=>d.remove(),400)},4500);
+ bye();
+ while($('toasts').children.length>3)$('toasts').firstChild.remove();
+}
+
+/* ---------- map ---------- */
+const btn=(x,y,r,act,label,fill,txt,dis,aria)=>`<g class="${dis?'':'clk'}" ${dis?'':`data-act="${act}" tabindex="0" role="button"`} aria-label="${aria}" opacity="${dis?.35:1}"><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#1d2b4a" stroke-width="3"/><text x="${x}" y="${y+1}" text-anchor="middle" dominant-baseline="middle" font-size="${txt}" font-weight="800" fill="#1d2b4a" pointer-events="none">${label}</text></g>`;
+function renderMap(sm){
+ const show=S.phase!=='plan';
+ const h=S.h,R=S.result,N=sm.N,ls=R?R.loads:sm.st,act=active(h);
+ const night=h>=21||h<=5?.45:h>=19||h<=6?.3:h>=18?.15:0;
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Town power grid. ${fmt(h)}.">`;
+ s+=`<rect width="${W}" height="${H}" fill="#8fd96b"/><path d="M0 ${H} Q240 ${H-50} 420 ${H-8} T760 ${H-20} T${W} ${H-12} V${H} H0Z" fill="#7cc95a"/>`;
+ s+=`<path d="M760 0 C800 130 790 220 775 330 S810 520 790 ${H}" stroke="#7dd3fc" stroke-width="30" fill="none" opacity=".85"/>`;
+ for(const [x,y,e] of [[250,30,'🌳'],[700,40,'🌲'],[1060,190,'🌲'],[480,620,'🌳'],[260,630,'🌲'],[470,250,'🌼'],[1060,500,'🌳'],[250,470,'🌼'],[1060,40,'🌳'],[700,620,'🌲']])s+=emo(x,y,e,30,'');
+ if(night){s+=`<rect width="${W}" height="${H}" fill="#0b1640" opacity="${night}"/>`;if(night>.3)for(const [x,y] of [[200,150],[450,200],[700,90],[1000,330],[300,560],[860,620]])s+=emo(x,y,'✦',16,'glow','fill="#fff"')}
+ // lines
+ for(const l of LINES){
+  if(!lineOn(l))continue;
+  const A=NODES[l.a],Bn=NODES[l.b],br=broken(l.id,h),closed=!l.sw||S.sw[l.id];
+  let f,p1=A,p2=Bn;
+  const ax=l.plant?A.x+40:A.x;
+  if(l.plant){f={nuclear:sm.nuc,gas:sm.gas,solar:sm.sol,battery:sm.use||sm.chg}[l.a];if(l.a==='battery'&&sm.chg){p1=Bn;p2={x:ax,y:A.y}}else p1={x:ax,y:A.y}}
+  else{f=N.flows[l.id]||0;const pa=N.parent[l.a];if(pa&&pa.line===l.id){p1=Bn;p2=A}}
+  if(!show)f=0;
+  const over=show&&N.over.has(l.id),cw=l.plant?14:4+l.cap*2.4;
+  const base=br?'stroke="#dc2626" stroke-dasharray="12 8" stroke-width="7"':!closed?'stroke="#64748b" stroke-dasharray="4 9" stroke-width="6"':`stroke="#334155" stroke-width="${cw}"`;
+  if(l.sw&&!br)s+=`<line class="clk" data-sw="${l.id}" x1="${A.x}" y1="${A.y}" x2="${Bn.x}" y2="${Bn.y}" stroke="transparent" stroke-width="32"/>`;
+  s+=`<line x1="${ax}" y1="${A.y}" x2="${Bn.x}" y2="${Bn.y}" ${base} stroke-linecap="round" pointer-events="none"/>`;
+  const fw=l.plant?4+Math.min(f,9)*1.1:over?cw:Math.max(3,(cw-5)*Math.min(1,f/l.cap));
+  if(f>0&&closed&&!br)s+=`<line class="${over?'flow over':'flow'}" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${over?'#ef4444':'#facc15'}" stroke-width="${fw}" stroke-linecap="round" pointer-events="none"/>`;
+  if(!l.plant&&!br&&closed){
+   const [px,py]=at(l,.35),n=l.cap,bw=9,w=n*(bw+2)+8,x0=px-w/2,full=f>=l.cap;
+   s+=`<g pointer-events="none"><rect x="${x0}" y="${py-12}" width="${w}" height="24" rx="8" fill="#fff" stroke="${over?'#dc2626':'#1d2b4a'}" stroke-width="${over?4:2}"/>`;
+   for(let i=0;i<n;i++)s+=`<rect x="${x0+5+i*(bw+2)}" y="${py-7}" width="${bw}" height="14" rx="2" fill="${i<f?(over?'#ef4444':full?'#f59e0b':'#facc15'):'#e2e8f0'}"/>`;
+   for(let i=0;i<Math.min(f-n,6);i++)s+=`<rect class="bob" x="${x0+w+3+i*(bw+2)}" y="${py-7}" width="${bw}" height="14" rx="2" fill="#ef4444" stroke="#7f1d1d"/>`;
+   s+=`</g>`;
+   if(over)s+=emo(px,py-28,'🔥',26,'bob','pointer-events="none"');
+  }
+  if(br){const [bx,by]=at(l,.55);s+=`<g pointer-events="none">${emo(bx,by,EV[br.type].e,40,br.type==='tornado'?'spin':'bob')}<rect x="${bx-34}" y="${by+22}" width="68" height="20" rx="10" fill="#fee2e2" stroke="#dc2626"/><text x="${bx}" y="${by+37}" text-anchor="middle" font-size="13" font-weight="800" fill="#7f1d1d">🔧 ${fmt(br.at+br.dur)}</text></g>`}
+  else if(l.sw){const [sx,sy]=at(l,.68);s+=`<g class="clk" data-sw="${l.id}" tabindex="0" role="button" aria-label="${l.name} switch ${closed?'on':'off'}"><rect x="${sx-24}" y="${sy-15}" width="48" height="30" rx="15" fill="${closed?'#16a34a':'#e2e8f0'}" stroke="#1d2b4a" stroke-width="3"/><circle cx="${closed?sx+10:sx-10}" cy="${sy}" r="10" fill="#fff" stroke="#1d2b4a" stroke-width="2"/></g>`}
+ }
+ // nodes
+ for(const id of S.L.nodes){
+  const n=NODES[id],{x,y}=n;
+  if(n.kind==='sub'){s+=`<rect x="${x-26}" y="${y-20}" width="52" height="40" rx="10" fill="#fde047" stroke="#1d2b4a" stroke-width="3"/>${emo(x,y+2,'⚡',22,'')}`;continue}
+  if(n.kind==='plant'){s+=plantSVG(id,sm,act);continue}
+  let L=ls[id]||{s:'idle',d:0};if(!show&&L.s!=='paused'&&L.s!=='idle')L={...L,s:'plan'};const lit=L.s==='lit',dark=L.s==='paused'||(show&&!lit&&L.d>0);
+  s+=`<g class="clk${S.phase==='report'&&dark?' shake':''}" data-load="${id}" tabindex="0" role="button" aria-label="${n.name}, needs ${L.d}${S.paused.has(id)?', paused':''}">`;
+  if(lit)s+=`<circle class="glow" cx="${x}" cy="${y}" r="52" fill="#fde047"/>`;
+  s+=`<g class="${dark||L.s==='idle'?'dark':''}"><circle cx="${x}" cy="${y}" r="40" fill="#fff" stroke="#1d2b4a" stroke-width="3"/>${emo(x,y+3,n.emoji,42,'')}</g>`;
+  s+=`<rect x="${x+16}" y="${y-50}" width="44" height="26" rx="13" fill="#facc15" stroke="#1d2b4a" stroke-width="2"/><text x="${x+38}" y="${y-31}" text-anchor="middle" font-size="16" font-weight="800">⚡${L.d}</text>`;
+  const mods=act.filter(e=>(MODS[e.type]&&MODS[e.type][id])||(e.type==='surprise'&&e.load===id)||(e.type==='game'&&id==='stadium')).map(e=>EV[e.type].e).join('');
+  if(mods)s+=emo(x-38,y-36,mods,26,'bob');
+  const ic={paused:'💤',nopath:'⛔',overload:'🔥',short:'🪫'}[L.s];
+  if(ic)s+=`<circle cx="${x+34}" cy="${y+30}" r="17" fill="${L.s==='paused'?'#e2e8f0':'#fee2e2'}" stroke="#1d2b4a" stroke-width="2"/>${emo(x+34,y+32,ic,20,'')}`;
+  s+=`</g>`;
+ }
+ if(act.some(e=>e.type==='ufo')&&on('downtown')){const n=NODES.downtown;s+=`<polygon class="glow" points="${n.x-12},${n.y-70} ${n.x+12},${n.y-70} ${n.x+44},${n.y+20} ${n.x-44},${n.y+20}" fill="#a3e635" opacity=".5" pointer-events="none"/>${emo(n.x,n.y-84,'🛸',50,'bob','pointer-events="none"')}`}
+ s+=hud(sm);
+ return s+`</svg>`;
+}
+function plantSVG(id,sm,act){
+ const n=NODES[id],{x,y}=n,h=S.h,P=S.plants;let s='';
+ const down=(id==='gas'&&gasDown(h))||(id==='nuclear'&&nucDown(h));
+ const out={nuclear:sm.nuc,gas:sm.gas,solar:sm.sol}[id];
+ if(id==='gas'&&out>0)for(let i=0;i<3;i++)s+=`<circle class="puff" style="animation-delay:${i*.8}s" cx="${x+18}" cy="${y-42}" r="10" fill="#94a3b8"/>`;
+ if(id==='nuclear'&&out>0)for(let i=0;i<3;i++)s+=`<circle class="puff" style="animation-delay:${i*.8}s" cx="${x-14}" cy="${y-42}" r="10" fill="#fff"/>`;
+ s+=`<g class="${down?'dark':''}"><rect x="${x-38}" y="${y-38}" width="76" height="76" rx="18" fill="${n.fill}" stroke="#1d2b4a" stroke-width="3"/>${emo(x,y+3,n.emoji,42,id==='solar'&&out>0?'spin':'')}</g>`;
+ s=`<g><title>${n.name}</title>`+s+`<rect x="${x-34}" y="${y-58}" width="68" height="18" rx="9" fill="#1d2b4a"/><text x="${x}" y="${y-45}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${n.name.split(' ')[1]==='Battery'?'Battery':n.name.split(' ')[0]}</text>`;
+ if(down)s+=emo(x+30,y+26,id==='nuclear'?'🪼':'🔧',32,'bob');
+ if(id==='solar'){const a=act.find(e=>e.type==='cloudy'||e.type==='eclipse');if(a)s+=emo(x,y-4,EV[a.type].e,56,'bob');
+  s+=`<rect x="${x-26}" y="${y+48}" width="52" height="32" rx="16" fill="#fff" stroke="#1d2b4a" stroke-width="3"/><text x="${x}" y="${y+71}" text-anchor="middle" font-size="22" font-weight="800">${out}</text>`}
+ if(id==='nuclear'||id==='gas'){
+  const isN=id==='nuclear',[lo,hi]=isN?nucRange():[0,gasMax()],v=isN?P.nuclear.out:P.gas.out,k=isN?'nuc':'gas';
+  s+=btn(x-52,y+64,21,k+'-','−','#fff',28,down||v<=lo,`${n.name} down`)+btn(x+52,y+64,21,k+'+','+','#fff',28,down||v>=hi,`${n.name} up`);
+  s+=`<text x="${x}" y="${y+74}" text-anchor="middle" font-size="30" font-weight="800" fill="#1d2b4a" stroke="#fffaf0" stroke-width="6" paint-order="stroke">${down?0:v}</text>`;
+  s+=isN?emo(x-46,y-36,'🐌',22,''):`<text x="${x+50}" y="${y-30}" text-anchor="middle" font-size="14" font-weight="800" fill="#1d2b4a" stroke="#fffaf0" stroke-width="4" paint-order="stroke">🪙3</text>`;
+  if(isN&&S.hint){const w=nucWarn();if(w)s+=emo(x+64,y-6,w==='up'?'⏫':'⏬',36,'bob')}
+ }
+ if(id==='battery'){
+  const bc=B(),b=P.battery;
+  for(let i=0;i<bc.cap;i++)s+=`<rect x="${x+44}" y="${y+30-i*(68/bc.cap)}" width="16" height="${68/bc.cap-2}" rx="2" fill="${i<b.stored?'#16a34a':'#fff'}" stroke="#1d2b4a" stroke-width="1.5"/>`;
+  if(S.phase!=='plan'&&(sm.use||sm.chg))s+=`<text x="${x-58}" y="${y+6}" text-anchor="middle" font-size="18" font-weight="800" fill="${sm.use?'#16a34a':'#2563eb'}" stroke="#fffaf0" stroke-width="4" paint-order="stroke">${sm.use?'+'+sm.use:'−'+sm.chg}</text>`;
+  [['charge','⬇',-50,'charge battery'],['off','❚❚',0,'battery off'],['use','⬆',50,'use battery']].forEach(([m,l,dx,a])=>s+=btn(x+dx,y+64,19,'bat:'+m,l,b.mode===m?'#facc15':'#fff',20,false,a));
+ }
+ return s+'</g>';
+}
+function hourGoal(sm){
+ const h=S.h,act=active(h);
+ const brk=act.find(e=>BREAK.has(e.type));
+ if(brk)return `Get power around the ${EV[brk.type].e}!`;
+ if(nucDown(h))return 'No nuclear! Use the rest!';
+ const dm=act.find(e=>e.at===h&&(MODS[e.type]||e.type==='game'||e.type==='surprise'));
+ if(dm)return `Beat the ${EV[dm.type].e} rush!`;
+ if(act.some(e=>e.type==='eclipse'||e.type==='cloudy'))return 'The sun is hiding: fill the gap!';
+ const w=S.hint&&nucWarn();if(w)return w==='up'?'Busy time coming: ⚛️ UP now!':'Quiet time coming: ⚛️ DOWN now!';
+ return 'Make exactly what the town needs!';
+}
+function scaleSVG(sm){
+ const R=S.phase==='report'?S.result:null,cx=150,cy=82;
+ const townNeed=Object.values(sm.st).filter(x=>x.s!=='paused').reduce((a,x)=>a+x.d,0);
+ S.nextAng=R?Math.max(-9,Math.min(9,(R.need-R.made)*3)):0;
+ const face=R?(R.perfect?'🤩':R.gap?'😬':'😕'):'🤔';
+ return `<svg class="scale" viewBox="0 0 300 120" role="img" aria-label="Power made ${R?R.made:'unknown'}, needed ${R?R.need:townNeed}">
+ <polygon points="${cx},${cy} ${cx-16},${cy+22} ${cx+16},${cy+22}" fill="#1d2b4a"/>
+ <g id="beam" style="transform-origin:${cx}px ${cy}px;transform:rotate(${S.ang}deg);transition:transform .7s cubic-bezier(.3,1.6,.5,1)">
+  <rect x="${cx-130}" y="${cy-5}" width="260" height="10" rx="5" fill="#1d2b4a"/>
+  <rect x="${cx-136}" y="${cy-42}" width="88" height="38" rx="12" fill="#16a34a" stroke="#1d2b4a" stroke-width="3"/><text x="${cx-92}" y="${cy-16}" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">🏭${R?R.made:'?'}</text>
+  <rect x="${cx+48}" y="${cy-42}" width="88" height="38" rx="12" fill="#f59e0b" stroke="#1d2b4a" stroke-width="3"/><text x="${cx+92}" y="${cy-16}" text-anchor="middle" font-size="22" font-weight="800" fill="#1d2b4a">🏘️${R?R.need:townNeed}</text></g>
+ <circle cx="${cx}" cy="${cy-34}" r="22" fill="#fff" stroke="#e2e8f0" stroke-width="4"/>${emo(cx,cy-32,face,28,'')}
+ <text x="${cx-92}" y="${cy+30}" text-anchor="middle" font-size="13" font-weight="700">made</text><text x="${cx+92}" y="${cy+30}" text-anchor="middle" font-size="13" font-weight="700">needed</text></svg>`;
+}
+function hud(sm){
+ const cx=GX,cy=132,R=S.phase==='report'?S.result:null;
+ const townNeed=Object.values(sm.st).filter(x=>x.s!=='paused').reduce((a,x)=>a+x.d,0);
+ const title=R?(R.perfect?'Perfect match!':R.gap<0?`Too little! Short by ${-R.gap} ⚡`:R.gap>0?`Too much! ${R.gap} ⚡ extra`:'Power couldn\'t reach everyone!'):hourGoal(sm);
+ const pot=R?R.pts:10*townNeed+25*Math.min(S.streak+1,5);
+ let s=`<g class="${S.newHour?'goalin':''}"><rect x="${cx-185}" y="6" width="370" height="94" rx="22" fill="#fffaf0" stroke="#1d2b4a" stroke-width="4"/>`;
+ s+=`<rect x="${cx-185}" y="6" width="370" height="40" rx="22" fill="${R?(R.perfect?'#16a34a':'#dc2626'):'#1d2b4a'}"/><rect x="${cx-185}" y="30" width="370" height="16" fill="${R?(R.perfect?'#16a34a':'#dc2626'):'#1d2b4a'}"/>`;
+ s+=`<text x="${cx}" y="34" text-anchor="middle" font-size="19" font-weight="800" fill="${R?'#fff':'#fde047'}">${R?(R.perfect?'🎉 ':'⚠️ '):'🎯 '}${title}</text>`;
+ const items=Object.entries(R?R.loads:sm.st).filter(([,x])=>x.d>0),x0=cx-150;
+ const chip=(X,e,g)=>{const c=g===null?['#f1f5f9','#94a3b8']:g?['#bbf7d0','#16a34a']:['#fee2e2','#dc2626'];return `<circle cx="${X}" cy="68" r="17" fill="${c[0]}" stroke="${c[1]}" stroke-width="3"/>${emo(X,70,e,20,'')}`+(g===null?'':`<circle cx="${X+12}" cy="56" r="8" fill="${c[1]}"/><text x="${X+12}" y="60" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${g?'✓':'✗'}</text>`)};
+ items.forEach(([id,x],i)=>s+=chip(x0+i*40,NODES[id].emoji,R?x.s==='lit':null));
+ s+=chip(x0+items.length*40,'⚖️',R?!R.wobble&&R.gap===0:null);
+ s+=`<rect x="${cx+62}" y="52" width="116" height="32" rx="16" fill="#facc15" stroke="#1d2b4a" stroke-width="3"/><text x="${cx+120}" y="74" text-anchor="middle" font-size="16" font-weight="800">⭐ ${R?'+':'up to '}${pot}</text>`;
+ s+=`</g>`;
+ s+=btn(cx+125,128,19,'hint','💡',S.hint?'#facc15':'#fff',17,S.phase!=='plan','hint, costs 15 points');
+ if(S.phase==='plan')s+=`<g class="clk" data-act="run" tabindex="0" role="button" aria-label="Run this hour"><rect x="${cx-80}" y="107" width="160" height="42" rx="21" fill="#facc15" stroke="#1d2b4a" stroke-width="4"/><text x="${cx}" y="135" text-anchor="middle" font-size="21" font-weight="800">RUN ⚡</text></g>`;
+ if(R)s+=`<g class="clk" data-act="next" tabindex="0" role="button" aria-label="Next hour"><rect x="${cx-90}" y="107" width="180" height="42" rx="21" fill="#fff" stroke="#1d2b4a" stroke-width="4"/><text x="${cx}" y="135" text-anchor="middle" font-size="19" font-weight="800">${S.h>=S.L.end?'Finish 🏁':'Next hour ▶'}</text></g>`;
+ return s;
+}
+function tips(sm){
+ const t=[];
+ for(const id in sm.st)if(sm.st[id].s==='nopath')t.push(`⛔ ${NODES[id].emoji} has no path. Flip a switch ON!`);
+ for(const lid of sm.N.over)t.push(`🔥 A line is too full (${sm.N.flows[lid]}/${LBY[lid].cap}). Send power another way, or tap a building to pause it 💤.`);
+ if(sm.made<sm.need)t.push(`Need ${sm.need-sm.made} more ⚡. Turn a plant up${on('battery')?' or tap 🔋 ⬆':''}.`);
+ if(sm.made>sm.need)t.push(`${sm.made-sm.need} too much ⚡! Turn a plant down${on('battery')?' or tap 🔋 ⬇':''}.`);
+ const w=nucWarn();
+ if(w==='up')t.push('🐌 Busy time ahead! Nuclear is slow, so turn it UP now. Use Gas to balance.');
+ if(w==='down')t.push('🐌 Quiet time ahead! Turn Nuclear DOWN now.');
+ if(!t.length)t.push('All good! 🎉');
+ return t;
+}
+function render(){
+ if(!S)return;
+ const sm=summary(),tot=S.log.reduce((a,r)=>a+r.total,0),lit=S.log.reduce((a,r)=>a+r.lit,0);
+ if(S.phase==='plan'){$('scn').innerHTML=S.score+'<small>pts</small>';scoreBar()}
+ $('base').innerHTML=renderMap(sm);
+ const beam=null;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(beam)beam.style.transform=`rotate(${S.nextAng}deg)`;S.ang=S.nextAng}));
+ const hint=$('hint');hint.className=S.hint&&S.phase==='plan'?'show':'';hint.innerHTML=`<ul>${tips(sm).slice(0,3).map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ let ch='';const hrs=[];for(let hh=S.L.start;hh<=S.L.end;hh++)hrs.push(hh);
+ const dAt=hh=>{const r=S.log.find(x=>x.h===hh);return r?Object.values(r.loads).reduce((a,x)=>a+x.d,0):hh===S.h?Object.values(sm.st).reduce((a,x)=>a+x.d,0):loadsOn().reduce((a,id)=>a+demand(id,hh,true),0)};
+ const mxd=Math.max(...hrs.map(dAt),...hrs.map(hh=>on('solar')?solarOut(hh):0),1);
+ for(const hh of hrs){const d=dAt(hh),r=S.log.find(x=>x.h===hh),cur=hh===S.h,sol=on('solar')?solarOut(hh):0;
+  const col=r?(r.perfect?'#4ade80':r.lit===r.total?'#fde047':'#f87171'):cur?'#f59e0b':'#fdba74';
+  const ic=active(hh).filter(e=>FORECAST.has(e.type)||(hh<=S.h&&e.at<=S.h)).map(e=>EV[e.type].e).filter((v,i,a)=>a.indexOf(v)===i).join('');
+  ch+=`<div class="hc${cur?' now':''}${r?' done':''}" title="${fmt(hh)}: needs ${d}"><span class="ic">${ic}</span><div class="col">${sol?`<i class="sun" style="height:${100*sol/mxd}%"></i>`:''}<i class="dm" style="height:${100*d/mxd}%;background:${col}"><b>${d}</b></i></div><span class="hl">${fmt(hh).replace(' ','').toLowerCase()}</span></div>`}
+ $('bar').innerHTML=`${scaleSVG(sm)}<div class="chart"><div class="cl"><b>Power needed</b><span><i style="background:#fdba74"></i>forecast</span>${on('solar')?'<span><i style="background:#fde047;opacity:.6"></i>sun</span>':''}<span><i style="background:#4ade80"></i>perfect</span></div><div class="hrs">${ch}</div></div>`;
+ {const b2=$('beam');requestAnimationFrame(()=>requestAnimationFrame(()=>{if(b2)b2.style.transform=`rotate(${S.nextAng}deg)`;S.ang=S.nextAng}))}
+ $('modal').innerHTML=renderModal();
+}
+function renderModal(){
+ const m=S.modal;if(!m)return '';
+ if(m.end){const nxt=S.li+1<LEVELS.length;
+  return `<div class="overlay"><div class="modal" role="dialog" aria-label="Shift over"><div class="big">${m.stars===3?'🏆':m.stars?'🎉':'🐿️'}</div><h3>Shift over!</h3>
+  <div class="stars">${[0,1,2].map(i=>`<span style="animation-delay:${.2+i*.25}s;color:${i<m.stars?'#eab308':'#cbd5e1'}">★</span>`).join('')}</div>
+  <p>💡 <b>${m.pct}%</b> lit${S.enabled.has('hospital')?` · 🏥 ${m.hosp?'✅':'❌'}`:''} · 〰️ ${m.wob?m.wob+' wobble'+(m.wob>1?'s':''):'✅'} · 🪙 ${S.cost}</p><p style="font-size:22px"><b>${S.score}</b> pts${m.best?' · 🏆 New best!':` · best ${BEST[S.L.key]}`}</p>
+  ${m.stars<3?'<p style="font-size:14px">⭐⭐⭐ = every light on, every hour, no wobbles</p>':''}
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button onclick="play(${S.li})">↻ Again</button>${nxt?`<button class="go" style="margin:0" onclick="play(${S.li+1})">Next ▶</button>`:''}<button onclick="menu()">Menu</button></div></div></div>`}
+ return `<div class="overlay"><div class="modal" role="dialog" aria-label="${esc(m.t)}"><div class="big">${m.e}</div><h3>${esc(m.t)}</h3><p>${esc(m.p)}</p><details><summary>💡 Real fact</summary>${esc(m.f)}</details><button class="go" onclick="closeModal()" autofocus>Go!</button></div></div>`;
+}
+function renderMenu(){
+ app.innerHTML=`<header><h1>Keep the Lights On! <small>A power grid puzzle game</small></h1></header>
+ <div class="menu"><h2>🐿️ Nutsy is loose and the town needs power!</h2>
+ <p style="max-width:60ch;font-size:18px">Level the ⚖️ scale, keep every building lit, and fix the chaos. Add up what the town needs, set your plants to match it exactly, then press RUN to find out if you got it right. Every 💡 hint costs 15 points. The town is a little different every game!</p>
+ <div class="lv">${LEVELS.map((L,i)=>`<button onclick="play(${i})"><span class="le">${L.e}</span><b>${i+1}. ${L.name}</b><span>${L.blurb}</span><span class="st">${BEST[L.key]?`<b style="font-size:14px;color:#1d2b4a">🏆 ${BEST[L.key]} </b>`:''}${[0,1,2].map(k=>`<span style="color:${k<(STARS[L.key]||0)?'#eab308':'#cbd5e1'}">★</span>`).join('')}</span></button>`).join('')}</div></div>`;
+}
+renderMenu();
+}
+</script>
+</body>
+</html>

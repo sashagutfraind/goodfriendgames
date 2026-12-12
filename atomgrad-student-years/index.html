@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atomgrad: Student Years</title>
+<meta name="claude:search" content="A bilingual English and Russian choice-driven narrative game about five years as a nuclear engineering student in late-Soviet Moscow. Players pick a major (reactor physics, computing, radiation safety or planned economics), live through real events of 1979–84, make moral choices, sit oral exams, manage knowledge, Komsomol standing and connections, and receive a job assignment at graduation. Styled like a checkered school notebook and a Soviet student record book. Similar to a visual novel or Reigns-style decision game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=PT+Sans:wght@400;700&display=swap">
+<style>
+/* VOICE: wry, warm satire of a system; the people in it are smart and human.
+   IDEA: a student's checkered notebook with the red record book (zachyotka) beside it.
+   PICTURE: a flat illustrated scene for every event (institute, dorm, farm, lab, plant...).
+   COLOUR and TYPE: notebook grey-green ground, Soviet red, rubber-stamp blue ink; Oswald + PT Sans (both Cyrillic).
+   LAYOUT: game card left, stats and record book right; on phones stats on top, book below. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e4e7de,#121416);--grid:light-dark(rgba(50,80,140,.13),rgba(140,170,220,.07));--paper:light-dark(#fbfbf7,#1c1f22);--ink:light-dark(#17191c,#ecebe5);--mut:light-dark(#5a5f57,#a3a79f);--line:light-dark(#c9ccc2,#363b40);--red:light-dark(#c0221b,#e5503f);--blue:light-dark(#24479a,#8fabf2);--ok:light-dark(#2b6d3e,#6cc08a);--hl:light-dark(#eef0e6,#262a2e);
+--sky:light-dark(#c9d6dc,#1d2936);--grd:light-dark(#8f9a7a,#29321f);--bld:light-dark(#c4baa5,#4a4740);--dk:light-dark(#3a3f46,#0b0d0f);--lt:light-dark(#f3f0e7,#8d887a);--win:light-dark(#6c87a3,#e3b549);--tree:light-dark(#4f6b4a,#1d2f1f);--wall:light-dark(#dcd5c4,#2b2925);--sack:light-dark(#a07b4f,#6b5236);--au:#e3a92b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font:16px/1.55 "PT Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,"PT Sans",sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--red);color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top .brand{font:700 26px/1 Oswald,sans-serif;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+.top .brand svg{width:26px;height:26px}
+.top .sub{opacity:.85;font-size:15px}
+.top .sp{flex:1}
+.lang{background:transparent;border:2px solid #fff;color:#fff;border-radius:3px;padding:6px 14px;min-height:40px;font-weight:700}
+.lang:hover{background:rgba(255,255,255,.15)}
+</style>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e3a92b" d="M12 1.5l2.6 7.2h7.6l-6.1 4.5 2.3 7.3L12 16l-6.4 4.5 2.3-7.3L1.8 8.7h7.6z"/></svg><span id="brand">Atomgrad</span></div>
+  <div class="sub" id="sub">Student years</div>
+  <div class="sp"></div>
+  <button class="lang" id="lang" data-a="lang" aria-label="Switch language">RU</button>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(14px,3vw,32px) max(4vw,14px) 48px;display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"card hud" "card book";grid-template-rows:auto 1fr;gap:20px;align-items:start}
+@media(max-width:880px){.wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"hud" "card" "book"}}
+.panel{background:var(--paper);border:1px solid var(--line);box-shadow:0 2px 0 var(--line),0 10px 30px rgba(0,0,0,.08)}
+#card{grid-area:card;overflow:hidden}
+#hud{grid-area:hud;padding:16px 18px}
+#book{grid-area:book;padding:0;border-top:10px solid var(--red)}
+.scene svg{display:block;width:100%;height:clamp(150px,28vw,270px)}
+.pad{padding:clamp(18px,3vw,30px)}
+.kick{color:var(--red);font-weight:700;font-size:14px;margin:0 0 6px}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.6vw,38px)}h3{font-size:19px;margin-top:1.3em}
+.lead{font-size:17px;max-width:66ch}
+.fade{animation:fade .35s ease-out}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.k-sky{fill:var(--sky)}.k-gr{fill:var(--grd)}.k-bd{fill:var(--bld)}.k-dk{fill:var(--dk)}.k-lt{fill:var(--lt)}.k-rd{fill:var(--red)}.k-au{fill:var(--au)}.k-wn{fill:var(--win)}.k-tr{fill:var(--tree)}.k-wl{fill:var(--wall)}.k-sk{fill:var(--sack)}.k-ln{fill:none;stroke:var(--dk);stroke-width:3}.k-tx{fill:var(--lt);font:700 15px Oswald,sans-serif}.k-tb{fill:var(--lt);font:500 22px "PT Sans",sans-serif}
+</style>
+<main class="wrap">
+<section id="card" class="panel" aria-live="polite"></section>
+
+<style>
+.hudtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.hudtop b{font:700 20px Oswald,sans-serif}.hudtop span{color:var(--mut);font-size:14px}
+.stat{display:grid;grid-template-columns:7.6em minmax(0,1fr) 2.2em;align-items:center;gap:8px;margin:7px 0;font-size:14px}
+.stat .bar{height:10px;background:var(--hl);border:1px solid var(--line);position:relative}
+.stat .bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .4s}
+.stat.tr .bar i{background:var(--red)}
+.stat em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.money{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:14px}
+.money b{font-size:18px;font-variant-numeric:tabular-nums}
+.warn{color:var(--red);font-size:13px;font-weight:700;margin-top:6px}
+.how{font-size:15px;color:var(--mut)}.how p{margin:.4em 0}
+</style>
+<aside id="hud" class="panel"></aside>
+
+<style>
+.bk{padding:14px 18px 18px}
+.bk h3{margin:0 0 8px;color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:700;color:var(--mut);border-bottom:2px solid var(--ink);padding:4px 4px}
+td{border-bottom:1px solid var(--line);padding:5px 4px}
+td.g{font-family:Oswald,sans-serif;color:var(--blue);font-size:16px;white-space:nowrap}
+td.g.f{color:var(--red)}
+.empty{color:var(--mut);font-size:14px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bdg{font-size:13px;border:1.5px solid var(--blue);color:var(--blue);padding:2px 8px;border-radius:12px}
+.bdg.off{border-color:var(--line);color:var(--mut);border-style:dashed}
+</style>
+<aside id="book" class="panel"></aside>
+</main>
+
+<style>
+.choices{display:grid;gap:10px;margin-top:18px}
+.ch{display:block;width:100%;text-align:left;background:var(--paper);border:2px solid var(--ink);padding:13px 16px;min-height:48px;border-radius:2px;transition:background .15s,transform .15s}
+.ch:hover:not(:disabled){background:var(--hl);transform:translateX(3px)}
+.ch:disabled{opacity:.5;cursor:not-allowed;border-style:dashed}
+.ch small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.ch.on{background:var(--ink);color:var(--paper)}.ch.on small{color:var(--paper)}
+.ch.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--paper))}
+.ch.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--paper))}
+.ch.strike{text-decoration:line-through}
+.go{background:var(--red);color:#fff;border:0;padding:12px 26px;min-height:48px;font:700 18px Oswald,sans-serif;letter-spacing:.03em;border-radius:2px}
+.go:hover{filter:brightness(1.08)}.go:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:transparent;border:2px solid var(--ink);padding:10px 20px;min-height:48px;font-weight:700;border-radius:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;align-items:center}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.result{border-left:5px solid var(--blue);background:var(--hl);padding:14px 16px;margin-top:14px;font-size:17px}
+.result.bad{border-color:var(--red)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:2px;margin-bottom:6px;background:var(--blue);color:var(--paper)}
+.tag.bad{background:var(--red)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:13px;font-weight:700;padding:2px 8px;border:1.5px solid var(--ok);color:var(--ok);white-space:nowrap}
+.chip.neg{border-color:var(--red);color:var(--red)}
+.newb{margin-top:12px;font-weight:700;color:var(--blue)}
+.chose{color:var(--mut);font-size:14px;margin:0}
+.speech{font-family:"PT Sans",serif;font-style:italic;border:1px dashed var(--line);padding:12px 14px;margin-top:14px;min-height:3.2em}
+.stamp{display:inline-block;border:3px double var(--blue);color:var(--blue);font:700 22px Oswald,sans-serif;padding:4px 14px;transform:rotate(-5deg);margin:6px 14px 6px 0}
+.stamp.f{border-color:var(--red);color:var(--red)}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+.exp{margin-top:12px;padding:12px 14px;background:var(--hl);border-left:5px solid var(--ok)}
+.fin td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.epi{margin:14px 0 0;padding-left:1.1em}.epi li{margin:.3em 0}
+</style>
+
+<script>
+{
+const U={
+brand:["Atomgrad","Атомград"],sub:["Student years · a game","Студенческие годы · игра"],
+know:["Knowledge","Знания"],kom:["Standing","Характеристика"],blat:["Connections","Блат"],rub:["Rubles","Рубли"],tails:["Failed exams","Хвосты"],
+autumn:["Autumn","осень"],spring:["Spring","весна"],cont:["Continue","Далее"],chance:["Chance","Шанс"],needs:["Needs","Нужно"],
+book:["Record book","Зачётная книжка"],sem:["Term","Семестр"],phys:["Physics","Физика"],sci:["Sci. comm.","Науч. ком."],exp:["Experiences","Достижения"],nogr:["Grades appear here after your first exam session.","Оценки появятся здесь после первой сессии."],
+ok:["It worked","Получилось"],fail:["It went wrong","Не вышло"],you:["You chose:","Твой выбор:"],newb:["New experience:","Новое достижение:"],
+thick:["Your standing is dangerously low. At zero you are expelled.","Характеристика опасно низкая. При нуле — отчисление."],tailw:["Three failed exams and you are expelled.","Три хвоста — и отчисление."]
+};
+const GR={5:["excellent","отл."],4:["good","хор."],3:["pass","удовл."],2:["fail","неуд."]};
+const BD={guitar:["Three chords","Три аккорда"],potato:["Potato hero","Герой картошки"],kulibin:["Kulibin the tinkerer","Кулибин"],fartsa:["Black marketeer","Фарцовщик"],reader:["Night reader","Ночной читатель"],vigilant:["Vigilant","Бдительный"],silent:["Didn’t give a name","Не выдал"],spirt:["Liquid currency","Жидкая валюта"],protege:["Professor’s protégé","Ученик профессора"],kitchen:["Kitchen concert","Кухонный концерт"],joker:["Joker","Анекдотчик"],artist:["Satirist","Сатирик"],friend:["A friend in need","Друг в беде"],olymp:["Olympiad winner","Олимпиадник"],feynman:["Feynman reader","Читатель Фейнмана"],komsorg:["Komsorg","Комсорг"],truth:["Truth-teller","Правдоруб"],stroy:["Brigade veteran","Стройотрядовец"],diplomat:["Diplomat","Дипломат"],wooden:["Wooden tongue","Деревянный язык"],crib:["Crib-sheet master","Мастер шпаргалок"],caught:["Caught red-handed","Пойман с поличным"],tail:["Tailed","Хвостист"],excellent:["Straight A’s","Круглый отличник"],hacker:["Mainframe hacker","Хакер ЭВМ"],traveler:["Been abroad","Выездной"],wit:["KVN champion","Чемпион КВН"],donor:["Blood donor","Донор"],booth:["Used the booth","Зашёл в кабинку"],refused:["Said no","Отказался"]};
+const ORI={
+moscow:{n:["Professor’s kid from Moscow","Профессорский ребёнок из Москвы"],d:["Good connections, soft hands.","Хорошие связи, нежные руки."],st:{know:30,kom:50,blat:35},rub:40,home:150},
+village:{n:["From a village near Ryazan","Из деревни под Рязанью"],d:["Tough and honest. Knows nobody.","Крепкий, честный, никого не знает."],st:{know:28,kom:55,blat:5},rub:10,home:60},
+activist:{n:["Komsomol activist from Sverdlovsk","Комсомольский активист из Свердловска"],d:["Knows every slogan by heart.","Знает все лозунги наизусть."],st:{know:20,kom:72,blat:15},rub:20,home:100}};
+const STARTS={1:{n:["From the first year","С первого курса"],d:["All five years · about 45 min","Все пять лет · около 45 мин"]},3:{n:["From the third year","С третьего курса"],d:["Three years · about 25 min","Три года · около 25 мин"]},5:{n:["Final year only","Только последний курс"],d:["One year · about 10 min","Один год · около 10 мин"]}};
+
+/* ---------- events ---------- */
+const EV=[
+{id:"dorm_intro",fixed:1,sc:"dorm",t:["Room 412","Комната 412"],d:["The dormitory smells of cabbage and solder. Your roommates: Lyokha, who somehow already owns a fridge; Gosha, who reads Landau for fun; and Vitya, who has a guitar and no textbooks. The fourth bed belongs to Slava, who asks a lot of questions.","В общежитии пахнет капустой и канифолью. Соседи: Лёха, у которого откуда-то уже есть холодильник; Гоша, читающий Ландау для удовольствия; и Витя — с гитарой, но без учебников. Четвёртая кровать — Славы, который задаёт много вопросов."],ch:[
+{l:["Stick with Lyokha — he knows people","Держаться Лёхи — у него связи"],fx:{blat:10},f:"friend_lyokha",o:["Within a week you have a spare key to the storeroom and opinions on Bulgarian cigarettes.","Через неделю у тебя запасной ключ от кладовки и мнение о болгарских сигаретах."]},
+{l:["Study with Gosha","Заниматься с Гошей"],fx:{know:10},f:"friend_gosha",o:["Gosha explains neutron cross-sections using a teapot. You understand more than you expected.","Гоша объясняет сечения нейтронов на примере чайника. Ты понимаешь больше, чем ожидал."]},
+{l:["Learn three chords from Vitya","Выучить у Вити три аккорда"],fx:{blat:6},f:"friend_vitya",b:"guitar",o:["Am, Dm, E. Enough for most of the songs that matter.","Am, Dm, E. Хватает для большинства важных песен."]}]},
+{id:"kartoshka",fixed:1,sc:"farm",t:["To the potatoes!","На картошку!"],d:["September 1st lasts exactly one day. On the 2nd, the whole first year is loaded onto buses to the “Path to Communism” collective farm. The plan: 40 tonnes. The trucks: two, one without wheels.","Первое сентября длится ровно один день. Второго весь первый курс грузят в автобусы до колхоза «Путь к коммунизму». План — 40 тонн. Грузовиков — два, один без колёс."],ch:[
+{l:["Dig like a Stakhanovite","Копать по-стахановски"],fx:{kom:8,energy:-15},b:"potato",o:["You dig 900 kg. Your name goes on the honour board. Most of your potatoes rot in the field, waiting for the truck.","Ты выкопал 900 кг. Твоё имя — на доске почёта. Большая часть картошки сгнила в поле, ожидая грузовик."]},
+{l:["Fix the broken truck","Починить сломанный грузовик"],odds:["know",.3,.008],fx:{blat:8,know:4},b:"kulibin",o:["A loose wire in the ignition. The driver shares his lunch and his contacts.","Отошёл провод в зажигании. Водитель делится обедом и знакомствами."],fail:{fx:{energy:-8,trouble:4},o:["You remove a part that turns out to be important. The farm chairman writes something down.","Ты снимаешь деталь, которая оказывается важной. Председатель колхоза что-то записывает."]}},
+{l:["Hide in the barn with a textbook","Спрятаться в сарае с учебником"],odds:["blat",.5,.005],fx:{know:8},o:["Three days of uninterrupted reading. Nobody notices — the brigade leader is hiding too.","Три дня спокойного чтения. Никто не заметил — бригадир тоже прятался."],fail:{fx:{kom:-10,trouble:6},o:["The komsorg finds you behind the hay. A note goes into your file.","Комсорг находит тебя за сеном. В личном деле появляется запись."]}}]},
+{id:"speech",fixed:1,special:1,sc:"meeting",t:["Your speech at the Komsomol meeting","Твоя речь на комсомольском собрании"],d:["Each member must speak. Pick three phrases. The komsorg is listening for the right words.","Выступить должен каждый. Выбери три фразы. Комсорг ждёт правильных слов."]},
+{id:"retake",fixed:1,sc:"exam",t:["The tail","Хвост"],d:["You still owe a failed exam. Retakes are on Thursdays, between 7:00 and 7:15 in the morning.","За тобой хвост. Пересдачи — по четвергам, с 7:00 до 7:15 утра."],ch:[
+{l:["Cram for a week","Зубрить неделю"],odds:["know",.35,.008],fx:{energy:-12,know:5,tails:-1},o:["Professor Zaitsev grunts “pass” and signs your record book. The tail is gone.","Профессор Зайцев бурчит «удовлетворительно» и расписывается в зачётке. Хвоста больше нет."],fail:{fx:{energy:-12},o:["You mix up fission and fusion. “Come back next term.”","Ты путаешь деление с синтезом. «Приходите в следующем семестре»."]}},
+{l:["Bring a box of chocolates","Принести коробку конфет"],req:["rub",10],odds:["blat",.3,.007],fx:{rub:-10,tails:-1,trouble:3},o:["The lab assistant takes the chocolates. Somehow, a grade appears.","Лаборантка берёт конфеты. Каким-то образом появляется оценка."],fail:{fx:{rub:-10,trouble:10,kom:-5},o:["Zaitsev returns the box, unopened, in front of the whole department.","Зайцев возвращает коробку нераскрытой — на глазах у всей кафедры."]}}]},
+{id:"queue",rep:1,sc:"city",t:["They’re selling sausage!","Колбасу выбросили!"],d:["Word spreads through the dorm: the grocery on Kashirskoye has doctor’s sausage. The line is already 200 people long. Your thermodynamics lecture starts in 40 minutes.","По общаге слух: в гастроном на Каширке выбросили докторскую. Очередь уже человек двести. Лекция по термодинамике — через 40 минут."],ch:[
+{l:["Join the line","Встать в очередь"],req:["rub",4],fx:{rub:-4,energy:8,blat:4,know:-3},o:["Three hours later: 1.2 kg of sausage and the respect of your whole floor.","Через три часа — 1,2 кг колбасы и уважение всего этажа."]},
+{l:["Go to the lecture","Пойти на лекцию"],fx:{know:6,energy:-4},o:["You learn the second law of thermodynamics: everything tends toward disorder. The line outside agrees.","Ты узнаёшь второе начало термодинамики: всё стремится к беспорядку. Очередь за окном согласна."]},
+{l:["Ask Lyokha to “sort it out”","Попросить Лёху «решить вопрос»"],req:["blat",25],fx:{blat:-6,energy:6,rub:-5},o:["By evening there is sausage in your fridge. You don’t ask how.","К вечеру колбаса в холодильнике. Ты не спрашиваешь, откуда."]}]},
+{id:"subbotnik",rep:1,sc:"institute",t:["Voluntary Saturday","Субботник"],d:["A notice: “All students will VOLUNTARILY clean the institute grounds this Saturday. Attendance will be taken.”","Объявление: «Все студенты ДОБРОВОЛЬНО выходят на уборку территории в субботу. Явка обязательна»."],ch:[
+{l:["Grab a rake","Взять грабли"],fx:{kom:6,energy:-8},o:["You rake the same leaves twice, for the photographer from the institute newspaper.","Ты дважды сгребаешь одни и те же листья — для фотографа из многотиражки."]},
+{l:["Stay in and study","Остаться и заниматься"],fx:{know:6,kom:-6,trouble:3},o:["A productive Saturday. On Monday, your name is read out at the group meeting.","Продуктивная суббота. В понедельник твою фамилию зачитывают на собрании группы."]},
+{l:["Get a doctor’s note","Достать справку"],odds:["blat",.35,.008],fx:{know:4},o:["Diagnosis: “acute respiratory something.” Signed and stamped.","Диагноз: «ОРЗ». Подпись, печать."],fail:{fx:{trouble:8,kom:-5},o:["The note is dated next week. The dean’s office is not amused.","Справка датирована следующей неделей. Деканат не оценил."]}}]},
+{id:"jeans",when:s=>s.rub>=150,sc:"city",t:["Real Levi’s","Настоящие «Левайсы»"],d:["A student from East Germany has three pairs of American jeans. Price: 150 rubles each — nearly four months of stipend. On the black market they go for 220.","У студента из ГДР три пары американских джинсов. Цена — 150 рублей за пару, почти четыре стипендии. На толкучке такие уходят за 220."],ch:[
+{l:["Buy and resell","Купить и перепродать"],req:["rub",150],odds:["blat",.4,.007],fx:{rub:70,blat:6},b:"fartsa",o:["Sold in a stairwell to a dentist’s son. You are now, technically, a capitalist.","Продано в подъезде сыну стоматолога. Теперь ты, формально, капиталист."],fail:{fx:{rub:-150,trouble:25,kom:-10},b:"fartsa",o:["The buyer was from the volunteer police patrol. The jeans are confiscated, and so is your good name.","Покупатель оказался из оперотряда. Джинсы изъяли, вместе с твоей репутацией."]}},
+{l:["Buy a pair to wear","Купить себе"],req:["rub",150],fx:{rub:-150,kom:-4,blat:10},o:["You walk down the corridor like a rock star. The komsorg notes the “Western influence.”","Ты идёшь по коридору как рок-звезда. Комсорг отмечает «западное влияние»."]},
+{l:["Not worth it","Не стоит"],fx:{},o:["You keep your Soviet-made trousers. They will outlive you.","Ты остаёшься в отечественных брюках. Они тебя переживут."]}]},
+{id:"samizdat",y:2,when:s=>!s.flags.betrayed,sc:"dorm",t:["A book for one night","Книга на одну ночь"],d:["Gosha hands you a stack of carbon-copy pages tied with string. “A novel. Never published here. I need it back by morning.”","Гоша протягивает стопку машинописных листов под копирку, перевязанных бечёвкой. «Роман. У нас не издавался. Утром верни»."],ch:[
+{l:["Read it all night","Читать всю ночь"],odds:["blat",.7,.002],fx:{energy:-10,blat:4},f:"samizdat",b:"reader",o:["By dawn your head is full of ideas that are on no exam. You return the pages to Gosha.","К рассвету голова полна мыслей, которых нет ни в одном билете. Ты возвращаешь листы Гоше."],fail:{fx:{energy:-10},f:"samizdat",b:"reader",nx:"first_dept",o:["Slava’s bed creaks. He has been awake the whole time.","Скрипит кровать Славы. Оказывается, он не спал."]}},
+{l:["Politely decline","Вежливо отказаться"],fx:{},o:["Gosha shrugs. “Your loss.” He never offers again.","Гоша пожимает плечами: «Зря». Больше не предлагает."]},
+{l:["Hand it to the komsorg","Отнести комсоргу"],fx:{kom:15,blat:-20,trouble:-10},f:"betrayed",b:"vigilant",o:["The komsorg thanks you for your vigilance. Gosha is expelled in March. Nobody in room 412 speaks to you after that.","Комсорг благодарит за бдительность. В марте Гошу отчисляют. В 412-й с тобой больше не разговаривают."]}]},
+{id:"first_dept",fixed:1,sc:"office",t:["The First Department","Первый отдел"],d:["A man in a grey suit offers you a chair and tea. “We know you’re a good student. Just tell us who gave you the typed pages.”","Человек в сером костюме предлагает стул и чай. «Мы знаем, вы хороший студент. Просто скажите, кто дал вам листы»."],ch:[
+{l:["Name Gosha","Назвать Гошу"],fx:{trouble:-10,kom:5,blat:-20},f:"betrayed",b:"vigilant",o:["“Thank you. That will be all.” By the end of the month, Gosha’s bed is empty.","«Спасибо. Можете идти». К концу месяца кровать Гоши пустеет."]},
+{l:["“I found it on a bench”","«Нашёл на скамейке»"],odds:["blat",.35,.006],fx:{trouble:12},b:"silent",o:["He smiles like he has heard it a thousand times. Your file gets thicker, but Gosha stays.","Он улыбается, будто слышал это тысячу раз. Дело стало толще, но Гоша остаётся."],fail:{fx:{trouble:30,kom:-10},b:"silent",o:["“A bench. Of course.” You are now on a list. Gosha stays.","«Скамейка. Конечно». Теперь ты в списке. Гоша остаётся."]}}]},
+{id:"slava",when:s=>s.flags.samizdat||s.year>=3,sc:"dorm",t:["Slava’s questions","Вопросы Славы"],d:["Slava asks, casually, what Gosha reads at night and whether he listens to foreign radio.","Слава как бы между делом спрашивает, что Гоша читает по ночам и не слушает ли он «голоса»."],ch:[
+{l:["Warn Gosha","Предупредить Гошу"],fx:{blat:6},f:"warned",o:["Gosha nods. The next morning his shelf holds only Lenin and Landau.","Гоша кивает. Наутро на его полке только Ленин и Ландау."]},
+{l:["Tell Slava to back off","Послать Славу"],fx:{trouble:8,energy:4},o:["Slava smiles and writes nothing down. Which is worse.","Слава улыбается и ничего не записывает. Это хуже."]},
+{l:["Shrug it off","Отмахнуться"],fx:{},o:["“Gosha? Reads physics. Boring guy.” Slava looks disappointed.","«Гоша? Физику читает. Скучный тип». Слава выглядит разочарованным."]}]},
+{id:"detector",sc:"lab",t:["Requisition form B-17","Заявка по форме Б-17"],d:["Your lab work needs a neutron counter. The department’s only one has been “under repair” since 1977. A new one needs form B-17, signed by four people. One of them is on holiday in Sochi.","Для лабораторной нужен счётчик нейтронов. Единственный на кафедре «в ремонте» с 1977 года. Новый — по заявке Б-17 за четырьмя подписями. Один из подписантов в отпуске в Сочи."],ch:[
+{l:["Fill in the forms","Заполнять бумаги"],odds:["kom",.35,.006],fx:{energy:-8,know:10},o:["Six weeks later, a counter arrives. You measure neutron flux and finally see the chain reaction in numbers.","Через шесть недель приходит счётчик. Ты измеряешь поток нейтронов и наконец видишь цепную реакцию в цифрах."],fail:{fx:{energy:-10},o:["Form B-17 was printed on the wrong paper. Start again.","Форма Б-17 напечатана не на той бумаге. Начинай сначала."]}},
+{l:["Trade lab alcohol for a counter","Сменять спирт на счётчик"],fx:{know:8,blat:4,trouble:6},b:"spirt",o:["The department next door has a spare counter and a thirst. The technical alcohol changes hands.","У соседней кафедры есть лишний счётчик и жажда. Технический спирт меняет владельца."]},
+{l:["Build one from a radio set","Собрать из радиоприёмника"],req:["know",45],fx:{know:12,energy:-6},b:"kulibin",o:["A Geiger tube, an old radio and a lot of solder. It clicks! Professor Zaitsev raises one eyebrow — high praise.","Трубка Гейгера, старый приёмник и много припоя. Щёлкает! Профессор Зайцев приподнимает бровь — высшая похвала."]}]},
+{id:"manuscript",sc:"office",t:["The professor’s textbook","Учебник профессора"],d:["Professor Zaitsev is finishing a textbook on reactor physics. He needs someone to check 300 pages of equations. Unpaid, of course.","Профессор Зайцев дописывает учебник по физике реакторов. Нужно проверить 300 страниц формул. Бесплатно, разумеется."],ch:[
+{l:["Volunteer","Вызваться"],fx:{know:10,blat:8,energy:-12},f:"prof_friend",b:"protege",o:["You find eleven errors. The preface thanks “a capable student.” Your name is misspelled.","Ты находишь одиннадцать ошибок. В предисловии тебя благодарят как «способного студента». С ошибкой в фамилии."]},
+{l:["Too busy","Некогда"],fx:{energy:3},o:["Zaitsev nods and finds someone else. He remembers, though.","Зайцев кивает и находит другого. Но запоминает."]}]},
+{id:"notes",sc:"dorm",t:["Vitya’s request","Просьба Вити"],d:["Vitya hasn’t opened a book all term. His lab report is due tomorrow. “Just let me copy yours. I’ll change the numbers.”","Витя весь семестр не открывал учебник. Отчёт по лабе — завтра. «Дай списать. Я цифры поменяю»."],ch:[
+{l:["Hand it over","Дать списать"],fx:{blat:7,trouble:3},o:["He changes the numbers so badly that his results violate conservation of energy. The lab assistant is too tired to care.","Он меняет цифры так, что нарушается закон сохранения энергии. Лаборантке уже всё равно."]},
+{l:["Teach him instead","Объяснить ему самому"],fx:{know:5,energy:-8,blat:5},o:["Three hours at the kitchen table. Vitya understands half of it — a personal record.","Три часа за кухонным столом. Витя понял половину — его личный рекорд."]},
+{l:["Refuse","Отказать"],fx:{blat:-4},o:["Vitya plays sad songs at you all evening.","Весь вечер Витя играет тебе грустные песни."]}]},
+{id:"guitar",rep:1,sc:"dorm",t:["Kitchen concert","Концерт на кухне"],d:["Friday night. Someone has a guitar, someone has a kettle (banned by dorm rules), and everyone knows all the songs.","Вечер пятницы. У кого-то гитара, у кого-то чайник (по правилам общежития запрещён), и все знают все песни."],ch:[
+{l:["Sing until 2 a.m.","Петь до двух ночи"],odds:["blat",.6,.004],fx:{energy:14,blat:5},b:"kitchen",o:["The best night of the term. Even Slava sings along.","Лучший вечер семестра. Даже Слава подпевает."],fail:{fx:{energy:8,trouble:6},o:["The dorm commandant raids the kitchen. The kettle is confiscated as evidence.","Комендант устраивает облаву. Чайник изъят как вещественное доказательство."]}},
+{l:["Study in the corridor","Заниматься в коридоре"],fx:{know:6,energy:-5},o:["You learn about neutron multiplication to the sound of singing through the wall.","Ты разбираешься с размножением нейтронов под пение за стенкой."]}]},
+{id:"military",y:2,sc:"institute",t:["Military department","Военная кафедра"],d:["The colonel explains civil defence: in case of a nuclear flash, lie down with your feet toward the blast and cover yourself with a white sheet.","Полковник объясняет гражданскую оборону: при ядерной вспышке лечь ногами к взрыву и накрыться белой простынёй."],ch:[
+{l:["Ask about the physics of the blast","Спросить про физику взрыва"],odds:["kom",.4,.005],fx:{know:6},o:["The colonel, surprisingly, knows his stuff: heat flash first, then the shock wave, then radiation. You take notes.","Полковник, неожиданно, знает дело: сначала световое излучение, потом ударная волна, потом радиация. Ты записываешь."],fail:{fx:{trouble:6},o:["“Too clever, cadet. Ten push-ups.”","«Слишком умный, курсант. Десять отжиманий»."]}},
+{l:["Nod seriously","Серьёзно кивать"],fx:{kom:5},o:["You nod with the gravity of a future reserve lieutenant.","Ты киваешь с серьёзностью будущего лейтенанта запаса."]},
+{l:["Whisper the old joke","Шепнуть старый анекдот"],odds:["blat",.5,.004],fx:{blat:6,energy:5},b:"joker",o:["“…and crawl slowly to the cemetery.” “Why slowly?” “So as not to cause panic.” The back row shakes with silent laughter.","«…и медленно ползти на кладбище». — «Почему медленно?» — «Чтобы не создавать паники». Задний ряд беззвучно трясётся."],fail:{fx:{trouble:10,kom:-5},b:"joker",o:["The colonel hears. You spend the weekend painting a fence.","Полковник слышит. Выходные ты красишь забор."]}}]},
+{id:"wallpaper",sc:"meeting",t:["The wall newspaper","Стенгазета"],d:["The komsorg needs a wall newspaper for the faculty contest. Theme: “The Peaceful Atom — Servant of the People.”","Комсоргу нужна стенгазета на факультетский конкурс. Тема: «Мирный атом — слуга народа»."],ch:[
+{l:["Paint heroic atom workers","Нарисовать героических атомщиков"],fx:{kom:8,energy:-6},o:["Square jaws, glowing reactor, red sunrise. Second place, behind the chemists’ portrait of Mendeleev.","Квадратные подбородки, сияющий реактор, алый рассвет. Второе место — после химиков с портретом Менделеева."]},
+{l:["Sneak in a cartoon of the dean","Тайком нарисовать карикатуру на декана"],odds:["blat",.4,.005],fx:{blat:10},b:"artist",o:["The dean, drawn as a slow neutron, is the most popular thing in the building. He pretends not to see it.","Декан в образе медленного нейтрона — главная достопримечательность корпуса. Он делает вид, что не замечает."],fail:{fx:{trouble:18,kom:-8},b:"artist",o:["The dean sees it. He does not pretend.","Декан видит. И не делает вид."]}},
+{l:["Explain how a reactor works","Объяснить, как работает реактор"],fx:{know:6,kom:3},o:["A diagram of a chain reaction, with arrows. Nobody stops to read it, but you understand it better now.","Схема цепной реакции, со стрелками. Никто не читает, но ты сам теперь понимаешь лучше."]}]},
+{id:"loan",sc:"dorm",t:["A train ticket","Билет на поезд"],d:["Your neighbour from Tashkent needs 30 rubles for a train home. His mother is ill.","Соседу из Ташкента нужно 30 рублей на поезд домой. Мама заболела."],ch:[
+{l:["Lend the money","Одолжить"],req:["rub",30],fx:{rub:-30,blat:8},b:"friend",o:["He pays you back in April — with a melon the size of a reactor core.","Он возвращает долг в апреле — дыней размером с активную зону."]},
+{l:["Pass the hat round the floor","Пустить шапку по кругу"],fx:{blat:4,kom:3},b:"friend",o:["The whole floor chips in. You collect 31 rubles and a ticket to a dance.","Скидывается весь этаж. Собрали 31 рубль и билет на танцы."]},
+{l:["Can’t afford it","Не могу"],fx:{},o:["He understands. Everyone is broke.","Он понимает. Денег нет ни у кого."]}]},
+{id:"olympiad",y:2,sc:"exam",t:["Physics olympiad","Олимпиада по физике"],d:["The institute physics olympiad. First prize: a trip to a conference in Dubna and the dean’s handshake.","Институтская олимпиада по физике. Первый приз — поездка на конференцию в Дубну и рукопожатие декана."],ch:[
+{l:["Compete","Участвовать"],odds:["know",.05,.009],fx:{know:6,kom:6,blat:6},b:"olymp",o:["First prize! In Dubna you see a real particle accelerator and queue for lunch behind an academician.","Первое место! В Дубне ты видишь настоящий ускоритель и стоишь в столовой за академиком."],fail:{fx:{know:4,energy:-5},o:["An honourable mention. Later you learn three problems had no known solution — the jury took them from their own research.","Поощрительная грамота. Позже выясняется: у трёх задач не было решения — жюри взяло их из своих исследований."]}},
+{l:["Skip it","Пропустить"],fx:{energy:5},o:["You sleep in. Gosha wins.","Ты отсыпаешься. Побеждает Гоша."]}]},
+{id:"library",rep:1,sc:"institute",t:["Three copies, 120 students","Три экземпляра на 120 студентов"],d:["The library has three copies of the reactor physics textbook. The waiting list is longer than the book.","В библиотеке три экземпляра учебника по физике реакторов. Очередь длиннее самой книги."],ch:[
+{l:["Copy it by hand overnight","Переписать за ночь от руки"],fx:{know:10,energy:-12},o:["Two notebooks of copied formulas. You will remember them for life, mostly because of the hand cramp.","Две тетради переписанных формул. Запомнишь на всю жизнь — в основном из-за судороги в руке."]},
+{l:["Bring the librarian chocolate","Принести библиотекарше шоколадку"],req:["rub",3],fx:{rub:-3,know:7,blat:3},o:["The book appears from under the counter. “Two days. Not a minute more.”","Книга появляется из-под стойки. «Два дня. Ни минутой больше»."]},
+{l:["Wait your turn","Ждать очереди"],fx:{know:2},o:["Your turn comes in May. After the exam.","Очередь подходит в мае. После экзамена."]}]},
+{id:"parade",when:s=>s.sem===0,sc:"meeting",t:["November 7th","Седьмое ноября"],d:["The Revolution Day demonstration. Each group carries a portrait of a Politburo member. Yours is heavy and slightly damp.","Демонстрация в годовщину Революции. Каждая группа несёт портрет члена Политбюро. Ваш тяжёлый и слегка отсыревший."],ch:[
+{l:["Carry it proudly","Нести с гордостью"],fx:{kom:8,energy:-6},o:["Six kilometres. You learn more about wind resistance than in any lecture.","Шесть километров. О сопротивлении воздуха ты узнал больше, чем на любой лекции."]},
+{l:["Swap for a lighter portrait","Поменяться на портрет полегче"],fx:{kom:3,blat:4},o:["A candidate member of the Politburo weighs half as much. Lyokha arranged it.","Кандидат в члены Политбюро весит вдвое меньше. Лёха договорился."]},
+{l:["Stay home","Остаться дома"],fx:{kom:-8,trouble:5,energy:8},o:["You watch the parade on TV. Someone noticed the gap in the column.","Ты смотришь парад по телевизору. Кто-то заметил дыру в колонне."]}]},
+{id:"bookmarket",sc:"city",t:["The book market","Книжная толкучка"],d:["At the black-market book fair: the Feynman Lectures on Physics, complete. 25 rubles. The official price is 6, but no shop has them.","На книжной толкучке — «Фейнмановские лекции по физике», полный комплект. 25 рублей. Госцена — 6, но в магазинах их нет."],ch:[
+{l:["Buy them","Купить"],req:["rub",25],fx:{rub:-25,know:12},b:"feynman",o:["Feynman explains things the way you wish your professors did. You read him on the bus, in the metro and in line for sausage.","Фейнман объясняет так, как хотелось бы от преподавателей. Читаешь в автобусе, в метро и в очереди за колбасой."]},
+{l:["Collect waste paper for a book coupon","Сдать макулатуру за талон"],fx:{energy:-8,know:6},o:["Soviet book logic: hand in 20 kg of old newspapers, get a coupon, buy a novel you didn’t want, swap it for two Feynman volumes.","Советская книжная логика: сдай 20 кг макулатуры, получи талон, купи ненужный роман, обменяй его на два тома Фейнмана."]},
+{l:["Walk away","Уйти"],fx:{},o:["The seller shrugs. Someone else will pay.","Продавец пожимает плечами. Купит другой."]}]},
+{id:"komsorg",y:2,sc:"meeting",t:["A promotion","Повышение"],d:["The faculty Komsomol committee wants you as your group’s komsorg. That means meetings, reports and dues — and a good line in your file.","Комитет комсомола хочет сделать тебя комсоргом группы. Это собрания, отчёты, взносы — и хорошая строчка в личном деле."],ch:[
+{l:["Accept","Согласиться"],fx:{kom:18,blat:5,know:-6},f:"komsorg",b:"komsorg",o:["You now chair the meetings you used to sleep through.","Теперь ты ведёшь собрания, на которых раньше спал."]},
+{l:["Decline — too much physics","Отказаться — много физики"],fx:{kom:-5,know:4},o:["“Physics is also important,” the secretary says, unconvinced.","«Физика — тоже важно», — неуверенно говорит секретарь."]}]},
+{id:"newyear",rep:1,when:s=>s.sem===0,sc:"dorm",t:["New Year’s Eve","Новый год"],d:["Olivier salad in a washbasin, a tangerine each, and “The Irony of Fate” on TV again.","Оливье в тазике, по мандарину на каждого и снова «Ирония судьбы» по телевизору."],ch:[
+{l:["Celebrate with the floor","Встречать с этажом"],fx:{energy:15,blat:5},o:["At midnight, Vitya plays the anthem on guitar. Nobody knows all the words.","В полночь Витя играет на гитаре гимн. Всех слов не знает никто."]},
+{l:["Study for the January session","Готовиться к сессии"],fx:{know:8,energy:-4},o:["You see in the new year with Schrödinger. Better company than expected.","Ты встречаешь год со Шрёдингером. Компания лучше, чем ожидалось."]}]},
+{id:"dosimeter",y:3,sc:"lab",t:["The dosimeter that reads zero","Дозиметр, который показывает ноль"],d:["The radiation monitor in lab 4 always reads zero. The lab chief says that proves the lab is safe. But even ordinary background radiation should show 10–20 microroentgen per hour.","Дозиметр в лаборатории 4 всегда показывает ноль. Завлаб говорит, что это доказывает безопасность. Но даже обычный фон должен давать 10–20 микрорентген в час."],ch:[
+{l:["Test it with a known source","Проверить контрольным источником"],odds:["kom",.45,.005],fx:{know:8},b:"truth",o:["It’s broken. You file a report. A new one arrives in only four months — a record.","Он сломан. Ты пишешь докладную. Новый приходит всего через четыре месяца — рекорд."],fail:{fx:{know:6,trouble:8},b:"truth",o:["It’s broken. Your report comes back marked: “Do not undermine confidence in equipment.”","Он сломан. Докладную возвращают с пометкой: «Не подрывать доверие к оборудованию»."]}},
+{l:["Trust the zero","Довериться нулю"],fx:{energy:3},o:["Zero is a very calming number.","Ноль — очень успокаивающее число."]}]},
+{id:"dance",sc:"institute",t:["Dance night","Танцы"],d:["Dance night in the assembly hall. The institute band plays Western hits with lyrics approved by the committee.","Танцевальный вечер в актовом зале. Институтский ансамбль играет западные хиты с одобренными комитетом текстами."],ch:[
+{l:["Dance","Танцевать"],fx:{energy:12,blat:5},o:["You dance badly and have a wonderful time.","Ты танцуешь плохо и прекрасно проводишь время."]},
+{l:["Study instead","Лучше позаниматься"],fx:{know:5,energy:-3},o:["The music drifts up to the reading room. You hum along to reactor kinetics.","Музыка доносится до читального зала. Реакторная кинетика под аккомпанемент."]}]},
+{id:"foreign",y:3,sc:"institute",t:["A foreign delegation","Иностранная делегация"],d:["French physicists are visiting. You have been chosen to show them the lab — after a briefing on what not to say.","Приезжают французские физики. Тебя выбрали показать им лабораторию — после инструктажа, о чём не говорить."],ch:[
+{l:["Stick to the script","Говорить по инструкции"],fx:{kom:8},o:["“Our lab is the most advanced in the world.” The French politely ignore the bucket catching the leak.","«Наша лаборатория — самая передовая в мире». Французы вежливо не замечают ведро под протечкой."]},
+{l:["Talk physics honestly","Честно говорить о физике"],odds:["kom",.35,.006],fx:{know:8,blat:6},b:"diplomat",o:["An hour on neutron transport with a professor from Saclay. He mails you a book. It arrives opened, but it arrives.","Целый час о переносе нейтронов с профессором из Сакле. Потом он присылает книгу. Приходит вскрытой, но приходит."],fail:{fx:{know:6,trouble:14},o:["Someone reports you spoke “without clearance.” You are not chosen again.","Кто-то докладывает, что ты говорил «без согласования». Больше тебя не выбирают."]}}]},
+{id:"practice",fixed:1,sc:"plant",t:["Internship at the plant","Практика на АЭС"],d:["Your internship at a working RBMK nuclear plant. In the control room, an operator has taped over an alarm lamp. “It goes off all the time. Nonsense.” Remember: in an RBMK, when cooling water turns to steam, the reaction speeds up — the dangerous “positive void coefficient.”","Практика на действующей АЭС с РБМК. На блочном щите оператор заклеил аварийную лампу изолентой. «Всё время мигает. Ерунда». Справка: в РБМК, когда охлаждающая вода превращается в пар, реакция ускоряется — опасный «положительный паровой коэффициент»."],ch:[
+{l:["Put it in your internship report","Записать в отчёт по практике"],odds:["kom",.4,.006],fx:{know:6},f:"whistle",b:"truth",o:["The shift supervisor reads it, swears, and peels off the tape. “You’ll make a good inspector. Or no career at all.”","Начальник смены читает, ругается — и снимает изоленту. «Из тебя выйдет хороший инспектор. Или никакой карьеры»."],fail:{fx:{know:6,trouble:15,blat:-8},f:"whistle",b:"truth",o:["The plant director sends it back: “Rewrite. Remove slander.” You don’t. A letter goes to your institute.","Директор станции возвращает отчёт: «Переписать. Убрать клевету». Ты не переписываешь. В институт уходит письмо."]}},
+{l:["Ask the operator why it alarms","Спросить оператора, почему лампа горит"],fx:{know:10},o:["He explains xenon poisoning, the “iodine pit” and power swings. By the end of the shift you understand the reactor better than your textbook does.","Он объясняет отравление ксеноном, «йодную яму», колебания мощности. К концу смены ты понимаешь реактор лучше учебника."]},
+{l:["Say nothing","Промолчать"],fx:{blat:8},f:"silent_plant",o:["The operators like you. They invite you fishing in the cooling pond. The fish are large.","Операторы тебя полюбили. Зовут на рыбалку в пруд-охладитель. Рыба там крупная."]}]},
+{id:"stroy",fixed:1,sc:"siberia",t:["Summer: the construction brigade","Лето: стройотряд"],d:["The student construction brigade is going to Siberia to build a cattle barn. Pay: up to 400 rubles for two months — a year of stipend.","Студенческий стройотряд едет в Сибирь строить коровник. Заработок — до 400 рублей за два месяца, это годовая стипендия."],ch:[
+{l:["Join the brigade","Поехать со стройотрядом"],fx:{rub:300,kom:6,know:-6},b:"stroy",nx:"concrete",o:["Mosquitoes, cement dust, songs around the fire. Real money.","Комары, цементная пыль, песни у костра. Настоящие деньги."]},
+{l:["Go home for the summer","Уехать домой на лето"],fx:{rub:30},o:["You sleep for a week, then dig your grandmother’s potatoes. Voluntarily, this time. She slips you 30 rubles.","Неделю ты спишь, а потом копаешь бабушкину картошку. На этот раз — добровольно. Бабушка суёт тебе 30 рублей."]},
+{l:["Stay and do research","Остаться в лаборатории"],fx:{know:10,blat:5,energy:-5},o:["An empty institute, a working counter and Professor Zaitsev’s undivided attention.","Пустой институт, рабочий счётчик и всё внимание профессора Зайцева."]}]},
+{id:"concrete",fixed:1,sc:"siberia",t:["Concrete in the rain","Бетон под дождём"],d:["The brigade commander wants to pour the foundation in the rain to finish before inspection. Wet concrete won’t set properly — you know that from materials science.","Командир хочет залить фундамент в дождь, чтобы успеть к приёмке. Мокрый бетон не наберёт прочность — ты знаешь это из сопромата."],ch:[
+{l:["Refuse and explain why","Отказаться и объяснить"],odds:["know",.3,.008],fx:{know:4,kom:4},b:"truth",o:["You show him the numbers. He grumbles, waits two days, and the barn stands. The cows are grateful.","Ты показываешь расчёт. Он ворчит, ждёт два дня — и коровник стоит. Коровы благодарны."],fail:{fx:{rub:-80,trouble:5},o:["He won’t listen and docks your pay. The barn wall cracks in October.","Он не слушает и урезает тебе заработок. В октябре стена коровника трескается."]}},
+{l:["Pour it — the plan comes first","Заливать — план превыше всего"],fx:{rub:60},f:"cut_corners",o:["Finished on time. A bonus for everyone. Somewhere, a foundation quietly starts to crumble.","Сдали в срок. Всем премия. Где-то тихо начинает крошиться фундамент."]}]},
+{id:"diploma",fixed:1,sc:"office",t:["The diploma project","Дипломный проект"],d:["Your thesis models an emergency reactor shutdown. The numbers show something odd: as the control rods first enter the core, their graphite tips briefly increase power. Your advisor says: “The design is approved in Moscow. Don’t complicate things.”","Твой диплом моделирует аварийную остановку реактора. Расчёт показывает странное: в первые секунды, когда стержни входят в активную зону, их графитовые концы на мгновение увеличивают мощность. Научрук говорит: «Проект утверждён в Москве. Не усложняйте»."],ch:[
+{l:["Put it in the thesis","Включить в диплом"],odds:["know",.15,.008],fx:{know:8},f:"diploma_honest",b:"truth",o:["The committee goes quiet. An old academic asks for a copy. You get an “excellent” — and a reputation.","Комиссия затихает. Старый академик просит копию. Тебе ставят «отлично» — и ты получаешь репутацию."],fail:{fx:{trouble:15,kom:-6},f:"diploma_honest",o:["The committee calls it “alarmism.” You pass with a “good” and a warning.","Комиссия называет это «паникёрством». «Хорошо» — и предупреждение."]}},
+{l:["Leave it out","Не включать"],fx:{blat:10,kom:5},f:"diploma_silent",o:["A smooth defence. Your advisor shakes your hand. The odd numbers stay in your desk drawer.","Гладкая защита. Научрук жмёт руку. Странные цифры остаются в ящике стола."]},
+{l:["Bury it in an appendix","Спрятать в приложение"],fx:{know:4,blat:4},f:"diploma_appendix",o:["Appendix 7, page 143, small print. Nobody reads it. But it is there.","Приложение 7, страница 143, мелким шрифтом. Никто не читает. Но оно там есть."]}],dm:{
+computing:["Your diploma is a program that simulates an emergency RBMK shutdown on the faculty mainframe. It shows something odd: as the control rods first enter the core, their graphite tips briefly increase power. Your advisor: “The machine must be wrong. Don’t complicate things.”","Твой диплом — программа, моделирующая аварийную остановку РБМК на факультетской ЭВМ. Она показывает странное: в первые секунды, когда стержни входят в активную зону, их графитовые концы на мгновение увеличивают мощность. Научрук: «Машина ошиблась. Не усложняйте»."],
+radiation:["Your diploma maps radiation around a nuclear plant. The official emergency plan assumes a release can never leave the site. Your calculation says radioactive iodine could reach the nearby town within hours. Your advisor: “The plan is approved. Don’t complicate things.”","Твой диплом — карта радиационной обстановки вокруг АЭС. Официальный аварийный план исходит из того, что выброс никогда не выйдет за пределы площадки. Твой расчёт: радиоактивный йод может дойти до соседнего города за несколько часов. Научрук: «План утверждён. Не усложняйте»."],
+economics:["Your diploma analyses the construction schedule of a new nuclear plant. To meet the plan date, crews will skip testing several safety systems. Your numbers say an honest timeline is two years longer. Your advisor: “The date is approved by the Ministry. Don’t complicate things.”","Твой диплом — анализ графика строительства новой АЭС. Чтобы успеть к плановой дате, бригады пропустят испытания нескольких систем безопасности. Твои цифры: честный срок — на два года дольше. Научрук: «Срок утверждён министерством. Не усложняйте»."]}},
+
+{id:"elections",sc:"city",t:["Election day","День выборов"],d:["Elections to the Soviet. There is one candidate on the ballot. Agitators have visited the dorm twice to make sure you vote. Turnout last time: 99.9%.","Выборы в Совет. В бюллетене один кандидат. Агитаторы дважды приходили в общежитие убедиться, что ты проголосуешь. Явка в прошлый раз — 99,9%."],ch:[
+{l:["Vote at 6 a.m. for the buffet","Проголосовать в 6 утра ради буфета"],fx:{kom:4,rub:-1},o:["Polling stations sell scarce oranges and pastries. You drop the ballot in without reading it — there is nothing to choose.","На участках продают дефицитные апельсины и пирожки. Ты опускаешь бюллетень не читая — выбирать не из чего."]},
+{l:["Use the booth and cross out the name","Зайти в кабинку и вычеркнуть фамилию"],odds:["blat",.6,.004],fx:{},b:"booth",o:["Almost nobody uses the booth; walking into it gets noticed. Your ballot changes nothing. Official result: 99.9%.","В кабинку почти никто не заходит — это замечают. Твой бюллетень ничего не меняет. Официальный итог: 99,9%."],fail:{fx:{kom:-10},b:"booth",o:["An observer notes that you used the booth. A conversation with the komsorg follows.","Наблюдатель отмечает, что ты заходил в кабинку. Потом — беседа с комсоргом."]}},
+{l:["Don’t vote","Не ходить"],fx:{kom:-10},o:["At 6 p.m., two agitators knock on your door with a portable ballot box.","В шесть вечера в дверь стучат два агитатора с переносной урной."]}]},
+{id:"bulgaria",y:2,sc:"city",t:["A trip abroad","Поездка за границу"],d:["A Komsomol tour to Bulgaria — the closest most students get to “abroad.” You need a spotless reference, 80 rubles, and an interview with a commission that will ask you the name of Bulgaria’s party leader.","Комсомольская турпоездка в Болгарию — ближе к «загранице» большинству не попасть. Нужна безупречная характеристика, 80 рублей и собеседование с комиссией, которая спросит, как зовут руководителя болгарской компартии."],ch:[
+{l:["Apply","Подать документы"],req:["rub",80],odds:["kom",.1,.008],fx:{rub:-80,blat:8},b:"traveler",o:["“Todor Zhivkov!” Correct. Ten days on the Black Sea. A shop sells jeans with no line at all. You come home a little changed.","«Тодор Живков!» Верно. Десять дней на Чёрном море. В магазине продают джинсы вообще без очереди. Ты возвращаешься немного другим."],fail:{fx:{},o:["The commission decides you are “not yet ready.” Nobody explains why.","Комиссия решает, что ты «пока не готов». Почему — никто не объясняет."]}},
+{l:["Not this year","Не в этом году"],fx:{},o:["Bulgaria will still be there. Probably.","Болгария никуда не денется. Наверное."]}]},
+{id:"informer",y:2,sc:"office",t:["An offer","Предложение"],d:["A polite man invites you for a talk. “You live next to foreign students. We would simply like to know what they talk about. In return, we can help with your clearance — and your job assignment.”","Вежливый человек приглашает на беседу. «Вы живёте рядом с иностранными студентами. Нам просто интересно, о чём они говорят. А мы поможем с допуском — и с распределением»."],ch:[
+{l:["Agree","Согласиться"],fx:{kom:15,blat:-8},f:"informer",o:["You sign a paper and pick a code name. Every month you write a short report. You try to write nothing that matters.","Ты подписываешь бумагу и выбираешь псевдоним. Каждый месяц — короткое донесение. Ты стараешься не писать ничего важного."]},
+{l:["Politely refuse","Вежливо отказаться"],fx:{kom:-6},b:"refused",o:["“As you wish.” He doesn’t threaten you. He doesn’t need to.","«Как хотите». Он не угрожает. Ему это и не нужно."]},
+{l:["Pretend to be very stupid","Прикинуться очень глупым"],odds:["blat",.45,.006],fx:{blat:4},o:["You ask three times whether Bulgaria counts as abroad. He ends the meeting early.","Ты трижды переспрашиваешь, считается ли Болгария заграницей. Он заканчивает беседу раньше времени."],fail:{fx:{kom:-10},o:["He isn’t fooled. “Think it over,” he says, and makes a note.","Он не верит. «Подумайте», — говорит он и делает пометку."]}}]},
+{id:"tapes",sc:"dorm",t:["Copied tapes","Магнитиздат"],d:["Vitya has a reel-to-reel tape recorder and a fresh recording of an underground rock band, made at a concert in someone’s flat. Everyone wants a copy.","У Вити катушечный магнитофон и свежая запись подпольной рок-группы с квартирного концерта. Копию хотят все."],ch:[
+{l:["Copy tapes for the whole floor","Переписывать для всего этажа"],odds:["blat",.7,.003],fx:{blat:8,rub:10},o:["Three rubles a copy, until the tape wears thin. The music is raw and strange and wonderful.","Три рубля за копию, пока лента не истёрлась. Музыка сырая, странная и прекрасная."],fail:{fx:{kom:-12},o:["The komsorg hears it through the wall and asks where the tape came from.","Комсорг слышит через стенку и спрашивает, откуда запись."]}},
+{l:["Just listen","Просто слушать"],fx:{blat:3},o:["You listen with the lights off. Some songs are about things nobody says out loud.","Слушаешь в темноте. Некоторые песни — о том, о чём вслух не говорят."]},
+{l:["Stick to approved music","Слушать одобренное"],fx:{kom:3},o:["The approved ensemble sings about building the Baikal–Amur railway. It is catchy, you admit.","Одобренный ансамбль поёт про строительство БАМа. Признаться, прилипчиво."]}]},
+{id:"kvn",sc:"meeting",t:["The comedy contest","КВН"],d:["Your faculty’s team is in the KVN comedy contest against the chemists. The final round: an improvised joke about life at the institute.","Команда факультета играет в КВН против химиков. Финал — импровизированная шутка про жизнь в институте."],ch:[
+{l:["A sharp joke about the plan","Острая шутка про план"],odds:["blat",.4,.005],fx:{blat:10},b:"wit",o:["“Our reactor fulfilled its plan by 120%. Unfortunately, the plan was for it to stay cold.” The hall explodes. The jury looks nervous, but you win the cup.","«Наш реактор выполнил план на 120%. К сожалению, по плану он должен был оставаться холодным». Зал взрывается. Жюри нервничает, но кубок ваш."],fail:{fx:{blat:6,kom:-10},b:"wit",o:["The hall laughs. The faculty party secretary does not.","Зал смеётся. Секретарь парткома — нет."]}},
+{l:["A safe joke about the chemists","Безопасная шутка про химиков"],fx:{kom:3,blat:3},o:["Chemists smell funny. Polite laughter. Third place.","Химики странно пахнут. Вежливый смех. Третье место."]}]},
+{id:"donor",sc:"institute",t:["Donor day","День донора"],d:["Blood donors get a day off, a free lunch and a small payment. The line at the medical office is suspiciously long the day before exams.","Донорам дают отгул, бесплатный обед и немного денег. Накануне экзаменов очередь в медпункт подозрительно длинная."],ch:[
+{l:["Donate","Сдать кровь"],fx:{rub:8,know:4,kom:2},b:"donor",o:["A glass of sweet Cahors wine, a chocolate bar, and a free day you spend in the library. A good deed, done.","Стакан кагора, шоколадка и свободный день, который ты проводишь в библиотеке. Доброе дело сделано."]},
+{l:["Skip it","Пропустить"],fx:{},o:["You keep your blood. The day passes like any other.","Кровь при тебе. День как день."]}]},
+
+{id:"clearance",mj:"reactor",sc:"office",t:["Security clearance","Допуск"],d:["To study classified reactor designs you need a security clearance. The form asks about relatives abroad. Your great-aunt emigrated to Israel in 1973.","Чтобы изучать секретные проекты реакторов, нужен допуск. В анкете вопрос о родственниках за границей. Твоя двоюродная бабушка эмигрировала в Израиль в 1973-м."],ch:[
+{l:["Declare her","Указать её"],fx:{kom:-4,know:-4},o:["Honest. Your clearance takes a year, and for some lectures you sit in the corridor.","Честно. Допуск оформляют год, и на некоторых лекциях ты сидишь в коридоре."]},
+{l:["Leave her out","Не указывать"],odds:["blat",.5,.004],fx:{know:6},o:["Nobody checks. For now.","Никто не проверяет. Пока."],fail:{fx:{kom:-20},o:["They check. A false answer on a clearance form is taken very seriously.","Проверяют. Ложь в анкете на допуск — дело очень серьёзное."]}},
+{l:["Ask Lyokha what to do","Спросить у Лёхи"],req:["blat",30],fx:{blat:-8,know:4},o:["Lyokha knows a woman in the personnel department. Your form is “reviewed with understanding.”","У Лёхи знакомая в отделе кадров. Анкету «рассматривают с пониманием»."]}]},
+{id:"notebook",mj:"reactor",sc:"lab",t:["The secret notebook","Секретная тетрадь"],d:["Reactor design lectures are classified. You take notes in a numbered notebook that must go back to the First Department — the institute’s security office — every evening. At 10:30 p.m. you find it still in your bag, at the dorm.","Лекции по конструкции реакторов секретны. Конспект — в пронумерованной тетради, которую каждый вечер сдают в Первый отдел. В 22:30 ты обнаруживаешь её в сумке — в общежитии."],ch:[
+{l:["Run back now","Бежать обратно"],fx:{kom:3},o:["You sprint across night-time Moscow. The duty officer signs it in at 22:58, two minutes before closing.","Ты бежишь через ночную Москву. Дежурный принимает тетрадь в 22:58, за две минуты до закрытия."]},
+{l:["Confess in the morning","Признаться утром"],fx:{kom:-6},o:["A reprimand, and a long lecture about vigilance.","Выговор и долгая лекция о бдительности."]},
+{l:["Study from it overnight first","Сначала позаниматься ночью"],odds:["kom",.4,.005],fx:{know:10},o:["You learn more in one night than in a month of lectures, and hand it in at 8 a.m. Nobody notices.","За ночь ты узнаёшь больше, чем за месяц лекций, и в 8 утра сдаёшь тетрадь. Никто не заметил."],fail:{fx:{kom:-25},o:["Someone noticed. Taking a classified document out is a serious violation.","Кто-то заметил. Вынос секретного документа — серьёзное нарушение."]}}]},
+{id:"machine",mj:"computing",sc:"lab",t:["Machine time at 3 a.m.","Машинное время в 3 часа ночи"],d:["The faculty’s ES-1022 — a Soviet copy of an IBM mainframe — is so busy that students only get time at night. You carry a deck of 600 punch cards across an icy courtyard.","Факультетская ЕС-1022 — советская копия мейнфрейма IBM — так загружена, что студентам дают время только ночью. Ты несёшь колоду из 600 перфокарт через обледенелый двор."],ch:[
+{l:["Walk carefully","Идти осторожно"],fx:{know:6},o:["You arrive late and lose half your slot, but the program compiles. Small victories.","Ты опаздываешь и теряешь половину времени, но программа компилируется. Маленькие победы."]},
+{l:["Run to make your slot","Бежать, чтобы успеть"],odds:["know",.4,.005],fx:{know:10},o:["Your program runs the first time. The operator says this has never happened before.","Программа работает с первого раза. Оператор говорит, что такого ещё не бывало."],fail:{fx:{know:2},o:["You slip. Six hundred punch cards across the ice. Lesson learned: always number your cards.","Ты поскальзываешься. Шестьсот перфокарт по всему льду. Урок: всегда нумеруй карты."]}},
+{l:["Trade your slot to a grad student","Уступить время аспиранту"],fx:{blat:8},o:["Now he owes you. In the Soviet economy of favours, that is real currency.","Теперь он твой должник. В советской экономике услуг это настоящая валюта."]}]},
+{id:"chess",mj:"computing",sc:"lab",t:["An unofficial program","Неофициальная программа"],d:["A classmate has written a chess program on the faculty mainframe. Using machine time for games counts as “misuse of state property.”","Однокурсник написал на факультетской ЭВМ шахматную программу. Игры на машинном времени — «нецелевое использование государственного имущества»."],ch:[
+{l:["Play it at night","Играть по ночам"],odds:["blat",.5,.005],fx:{blat:6,know:4},b:"hacker",o:["You lose 47 games in a row, then find a bug that lets you win. The whole floor comes to watch.","Ты проигрываешь 47 партий подряд, потом находишь ошибку, позволяющую выиграть. Посмотреть приходит весь этаж."],fail:{fx:{kom:-12},b:"hacker",o:["The computer centre chief finds the printouts. Your machine time is cut for a term.","Начальник вычислительного центра находит распечатки. Тебе урезают машинное время на семестр."]}},
+{l:["Improve its opening book","Улучшить дебютную библиотеку"],req:["know",40],fx:{know:8},b:"hacker",o:["Your version beats a candidate master from the chess club. Unofficially.","Твоя версия обыгрывает кандидата в мастера из шахматного клуба. Неофициально."]},
+{l:["Report it","Доложить"],fx:{kom:8,blat:-10},o:["The program is deleted. Your classmate never learns who reported it, but he suspects.","Программу стирают. Однокурсник так и не узнал, кто доложил, но догадывается."]}]},
+{id:"badges",mj:"radiation",sc:"plant",t:["The film badges","Плёночные дозиметры"],d:["In a plant workshop, each worker wears a film badge that records radiation dose. The foreman asks you to “lose” a few: if his welders go over their limit, they are sent home and the plan fails.","В цеху станции у каждого рабочего плёночный дозиметр. Мастер просит «потерять» несколько штук: если сварщики превысят норму, их отстранят, и план сорвётся."],ch:[
+{l:["Refuse and log the readings","Отказаться и записать показания"],odds:["kom",.4,.006],fx:{know:6},b:"truth",o:["The welders are rotated out. The plan slips two days. The foreman won’t speak to you, but the welders buy you a beer.","Сварщиков меняют. План сдвигается на два дня. Мастер с тобой не разговаривает, а сварщики угощают пивом."],fail:{fx:{kom:-12},b:"truth",o:["Your logbook entry disappears. So does your welcome in the workshop.","Твоя запись в журнале исчезает. Как и тёплый приём в цеху."]}},
+{l:["Lose the badges","Потерять дозиметры"],fx:{blat:10},f:"badges_lost",o:["The plan is met. The welders get their bonus. Their doses are recorded nowhere.","План выполнен. Сварщики получают премию. Их дозы нигде не записаны."]},
+{l:["Suggest rotating the crew","Предложить менять бригаду"],fx:{know:6,kom:4},o:["Shorter shifts, more people: the dose is shared and nobody goes over the limit. Time is one of the three rules of protection.","Короче смены, больше людей: доза распределяется, и никто не превышает норму. Время — одно из трёх правил защиты."]}]},
+{id:"radon",mj:"radiation",sc:"dorm",t:["Radon in the basement","Радон в подвале"],d:["Radon is a radioactive gas that seeps up from the ground. For coursework you measure it in the dorm basement, where students keep bikes and potatoes. The readings are well above the norm.","Радон — радиоактивный газ, который просачивается из грунта. Для курсовой ты меряешь его в подвале общежития, где студенты держат велосипеды и картошку. Показания заметно выше нормы."],ch:[
+{l:["Report it to the commandant","Сообщить коменданту"],odds:["kom",.4,.006],fx:{know:6},b:"truth",o:["A fan is installed within a month. The commandant claims it was his idea.","Через месяц ставят вентилятор. Комендант утверждает, что это была его идея."],fail:{fx:{know:4,kom:-6},o:["“Radon? Never heard of it. Don’t spread panic.”","«Радон? Не слышал. Не сей панику»."]}},
+{l:["Ventilate it yourself","Проветривать самому"],fx:{know:4,blat:3},o:["You prop the basement window open with a brick. Radon drops by half. Nobody needs to know.","Ты подпираешь подвальное окно кирпичом. Радон падает вдвое. Никому знать не обязательно."]}]},
+{id:"pripiski",mj:"economics",sc:"office",t:["Inflated figures","Приписки"],d:["On your internship at a construction trust, the plan was 100%. They actually built 82%. The director asks you to “correct” the report — everyone’s bonus depends on it.","На практике в стройтресте план — 100%. Реально построено 82%. Директор просит «поправить» отчёт: от него зависят премии всех."],ch:[
+{l:["Correct it","Поправить"],fx:{blat:10,rub:20},f:"pripiski",o:["Now it says 100.4%. Somewhere up the chain, your 0.4% helps a minister.","Теперь там 100,4%. Где-то наверху твои 0,4% помогут министру."]},
+{l:["Refuse","Отказаться"],odds:["kom",.35,.006],fx:{know:4},b:"truth",o:["The director shrugs and writes it himself. But your signature isn’t on it.","Директор пожимает плечами и пишет сам. Но твоей подписи там нет."],fail:{fx:{kom:-12},o:["Your internship report says you “lack collective spirit.”","В характеристике с практики: «не проявил коллективизма»."]}},
+{l:["Report 82% with “objective reasons”","Сдать 82% с «объективными причинами»"],fx:{know:6,kom:4},o:["Weather, late suppliers and the complicated international situation. Everyone is satisfied. You have learned Soviet management.","Погода, срыв поставок и сложная международная обстановка. Все довольны. Ты освоил советское управление."]}]},
+{id:"boots",mj:"economics",sc:"city",t:["The boot paradox","Парадокс сапог"],d:["Coursework question: why does the shoe factory over-fulfil its plan while shops have no winter boots? You find the answer: the plan counts pairs, and sandals are the quickest pairs to make. In January.","Вопрос курсовой: почему обувная фабрика перевыполняет план, а зимних сапог в магазинах нет? Ты находишь ответ: план считают в парах, а быстрее всего делать сандалии. В январе."],ch:[
+{l:["Write it honestly","Написать честно"],odds:["kom",.35,.006],fx:{know:10},b:"truth",o:["Your professor reads it twice, quietly gives you an “excellent” and asks you not to publish it.","Профессор читает дважды, тихо ставит «отлично» и просит это не публиковать."],fail:{fx:{know:6,kom:-8},o:["“Too critical of the planning system.” You rewrite the conclusion.","«Слишком критично к системе планирования». Ты переписываешь вывод."]}},
+{l:["Conclude the plan should be raised","Сделать вывод: план надо повысить"],fx:{kom:8},o:["Your advisor praises your “constructive approach.” The factory will now make even more sandals.","Научрук хвалит «конструктивный подход». Теперь фабрика будет делать ещё больше сандалий."]}]},
+
+{id:"h_afghan",v:1,h:[1,0],sc:"city",t:["Troops enter Afghanistan","Войска входят в Афганистан"],d:["In late December 1979, Soviet troops enter Afghanistan. The papers call it “international assistance” by a “limited contingent.” Your institute’s military department means you won’t be drafted. The boys from the technical school down the street will be.","В конце декабря 1979 года советские войска входят в Афганистан. Газеты называют это «интернациональной помощью» «ограниченного контингента». Военная кафедра избавляет тебя от призыва. Ребят из техникума через дорогу — нет."],fx:{}},
+{id:"h_olymp",v:1,h:[1,1],sc:"city",t:["The Olympic summer","Олимпийское лето"],d:["Moscow is being scrubbed for the 1980 Olympics. Out-of-town students will be sent away before the Games, Finnish soft drinks appear in the kiosks, and many Western countries announce a boycott over Afghanistan.","Москву отмывают к Олимпиаде-80. Иногородних студентов перед Играми отправят из города, в киосках появляется финская газировка, а многие западные страны объявляют бойкот из-за Афганистана."],fx:{}},
+{id:"h_poland",v:1,h:[2,0],sc:"dorm",t:["News from Poland","Новости из Польши"],d:["Polish students in your dorm talk quietly about the shipyard strikes in Gdańsk and a new independent trade union, Solidarity. At night, foreign radio is drowned out by the howl of jamming transmitters.","Польские студенты в общежитии вполголоса говорят о забастовках на верфи в Гданьске и о новом независимом профсоюзе «Солидарность». По ночам иностранное радио тонет в вое глушилок."],fx:{}},
+{id:"h_martial",v:1,h:[3,0],sc:"dorm",t:["Martial law in Poland","Военное положение в Польше"],d:["On December 13, 1981, General Jaruzelski declares martial law in Poland, and Solidarity is banned. Your Polish neighbours stop talking about politics, even with each other.","13 декабря 1981 года генерал Ярузельский вводит в Польше военное положение, «Солидарность» запрещена. Польские соседи перестают говорить о политике, даже между собой."],fx:{}},
+{id:"h_brezhnev",v:1,h:[4,0],sc:"meeting",t:["Leonid Ilyich is dead","Умер Леонид Ильич"],d:["One November evening in 1982 the TV schedule suddenly turns to solemn classical music, and everyone guesses why. Leonid Brezhnev, leader for eighteen years, has died. Classes stop for the funeral. Yuri Andropov, long-time head of the KGB, takes over.","Одним ноябрьским вечером 1982 года телепрограмму вдруг меняют на траурную классику, и все догадываются почему. Умер Леонид Брежнев, руководивший страной восемнадцать лет. Занятия отменяют на время похорон. К власти приходит Юрий Андропов, многолетний глава КГБ."],fx:{}},
+{id:"h_andropov",v:1,h:[4,1],sc:"city",t:["The discipline campaign","Борьба за дисциплину"],d:["Under Andropov, police check documents in cinemas, shops and bathhouses during working hours, hunting for people skipping work. Skipping lectures suddenly feels risky, so you go to all of them.","При Андропове милиция в рабочее время проверяет документы в кинотеатрах, магазинах и банях — ловят прогульщиков. Прогуливать лекции вдруг становится опасно, и ты ходишь на все."],fx:{know:4}},
+{id:"h_kal",v:1,h:[5,0],sc:"dorm",t:["The Korean airliner","Корейский «Боинг»"],d:["In September 1983, a Soviet fighter shoots down a Korean passenger jet that has strayed into Soviet airspace; all 269 people on board die. Soviet papers say nothing for days, then call it a spy mission. Foreign radio, through the jamming, tells a different story.","В сентябре 1983 года советский истребитель сбивает корейский пассажирский самолёт, отклонившийся в советское воздушное пространство; погибают все 269 человек на борту. Советские газеты несколько дней молчат, затем называют это шпионской операцией. Иностранное радио сквозь глушилки рассказывает другое."],fx:{}},
+{id:"h_chernenko",v:1,h:[5,1],sc:"meeting",t:["Another funeral","Ещё одни похороны"],d:["Andropov dies in February 1984 after fifteen months in power. The new leader, Konstantin Chernenko, is 72 and visibly ill. Students joke about buying season tickets to Kremlin funerals.","Андропов умирает в феврале 1984 года, проправив пятнадцать месяцев. Новому руководителю, Константину Черненко, 72 года, и он заметно болен. Студенты шутят про абонемент на кремлёвские похороны."],fx:{}},
+
+{id:"v_paper",v:1,sc:"city",t:["Spotted: toilet paper","Выбросили туалетную бумагу"],d:["Toilet paper appears in the shop. Students walk home wearing the rolls on a string, like necklaces. Nobody finds this strange.","В магазине появилась туалетная бумага. Студенты идут домой с рулонами на верёвке, как с бусами. Никто не находит это странным."],fx:{rub:-1}},
+{id:"v_heat",v:1,sc:"dorm",t:["Heating by decree","Отопление по графику"],d:["It is 8°C in your room. The heating will be switched on October 15th, as scheduled, whatever the weather. You study in your coat.","В комнате +8. Отопление включат 15 октября, по графику, какая бы ни была погода. Ты занимаешься в пальто."],fx:{know:2}},
+{id:"v_parcel",v:1,sc:"dorm",t:["A parcel from home","Посылка из дома"],d:["Your mother sends salo, jam and a hand-knitted scarf. Your popularity on the floor triples for a week.","Мама прислала сало, варенье и вязаный шарф. Неделю твоя популярность на этаже утроена."],fx:{blat:5}},
+{id:"v_fish",v:1,sc:"institute",t:["Fish Thursday","Рыбный четверг"],d:["Thursday is Fish Day in every Soviet canteen, by official decree. Today’s fish is pollock. Again.","Четверг — рыбный день во всех советских столовых, по официальному решению. Сегодня минтай. Опять."],fx:{}},
+{id:"v_voices",v:1,sc:"dorm",t:["The “voices”","«Голоса»"],d:["Late at night, someone tunes a shortwave radio to the BBC Russian Service through the howl of jamming. You catch every third word, and remember all of them.","Поздно ночью кто-то ловит на коротких волнах Русскую службу Би-би-си сквозь вой глушилок. Ты разбираешь каждое третье слово и запоминаешь все."],fx:{}},
+{id:"v_lecture",v:1,sc:"institute",t:["A quiet lecture","Тихая лекция"],d:["An old professor closes the door and spends an hour honestly comparing Soviet and Western reactor designs. “This,” he says, “is not for your notebooks.”","Старый профессор закрывает дверь и целый час честно сравнивает советские и западные реакторы. «Это, — говорит он, — не для конспектов»."],fx:{know:6}},
+{id:"v_lift",v:1,sc:"dorm",t:["The lift","Лифт"],d:["The dormitory lift has been broken for four months. A sign says “Repairs in progress.” Nobody has ever seen a repairman.","Лифт в общежитии не работает четыре месяца. Табличка: «Идёт ремонт». Ремонтника никто никогда не видел."],fx:{}},
+{id:"v_kvartirnik",v:1,sc:"dorm",t:["A flat concert","Квартирник"],d:["A semi-legal rock band plays in a two-room flat: forty people on the floor, the neighbours banging on the wall, and the best music you have ever heard.","Полулегальная рок-группа играет в двухкомнатной квартире: сорок человек на полу, соседи стучат в стену, и это лучшая музыка в твоей жизни."],fx:{blat:4}},
+{id:"v_pravda",v:1,sc:"meeting",t:["Subscription day","Подписка"],d:["Every Komsomol member is expected to subscribe to Pravda and Komsomolskaya Pravda. The komsorg collects the money with a list in hand.","Каждый комсомолец должен подписаться на «Правду» и «Комсомолку». Комсорг собирает деньги со списком в руках."],fx:{rub:-3,kom:2}},
+{id:"v_budget",v:1,sc:"city",t:["Your monthly budget","Твой бюджет на месяц"],d:["Stipend: 40 rubles — and only without any grade below 4. Dorm bed: 2 rubles. Canteen lunch: about 50 kopecks. Bread: 20 kopecks. Metro: 5 kopecks. It adds up to almost exactly 40. Whatever you do beyond eating depends on your family.","Стипендия — 40 рублей, и то без троек. Койка в общежитии — 2 рубля. Обед в столовой — около 50 копеек. Хлеб — 20 копеек. Метро — 5 копеек. Выходит почти ровно 40. Всё, что сверх еды, — на совести семьи."],fx:{}},
+{id:"v_order",v:1,sc:"institute",t:["A postal money order","Перевод от родителей"],d:["A money order arrives from your parents: 20 rubles and a note on the stub — “Eat properly. Don’t buy nonsense.” You stand in line at the post office for an hour to collect it.","Пришёл почтовый перевод от родителей: 20 рублей и записка на корешке — «Питайся нормально. Глупостей не покупай». Час в очереди на почте, чтобы получить."],fx:{rub:20}},
+{id:"v_cashier",v:1,sc:"institute",t:["Stipend day","День стипендии"],d:["The cashier’s window opens an hour late and the line wraps around the building. You collect your stipend and immediately repay three small debts.","Окошко кассы открывается на час позже, очередь огибает здание. Ты получаешь стипендию и тут же раздаёшь три мелких долга."],fx:{}}
+];
+const EVM={};EV.forEach(e=>EVM[e.id]=e);
+const norm=x=>{if(!x||!x.fx)return;const f=x.fx;if(f.trouble){f.kom=(f.kom||0)-f.trouble;delete f.trouble}delete f.energy;if(f.kom===0)delete f.kom};EV.forEach(e=>{norm(e);(e.ch||[]).forEach(c=>{norm(c);norm(c.fail)})});
+
+const PHR=[
+{c:1,t:["Guided by the historic decisions of the Party Congress,","Руководствуясь историческими решениями съезда партии,"]},
+{c:1,t:["we shall fulfil and over-fulfil the plan","мы выполним и перевыполним план"]},
+{c:0,t:["the dosimeter in lab 4 has read zero since March","дозиметр в лаборатории 4 с марта показывает ноль"]},
+{c:1,t:["shoulder to shoulder with the working class","плечом к плечу с рабочим классом"]},
+{c:0,t:["we need more than three textbooks for 120 students","нам нужно больше трёх учебников на 120 студентов"]},
+{c:1,t:["for the radiant future of all humanity","во имя светлого будущего всего человечества"]},
+{c:0,t:["the dorm showers have had no hot water for a month","в душевых общежития месяц нет горячей воды"]},
+{c:1,t:["giving a resolute rebuff to bourgeois ideology","давая решительный отпор буржуазной идеологии"]}];
+
+const Q=[
+{q:["What does the moderator in a reactor do?","Что делает замедлитель в реакторе?"],o:[["Slows neutrons down","Замедляет нейтроны"],["Absorbs all neutrons","Поглощает все нейтроны"],["Speeds neutrons up","Ускоряет нейтроны"],["Cools the steam","Охлаждает пар"]],a:0,x:["Slow (thermal) neutrons are far more likely to split U-235 nuclei. Graphite or water slows them down through collisions.","Медленные (тепловые) нейтроны гораздо чаще делят ядра урана-235. Графит или вода тормозят их столкновениями."]},
+{q:["Which uranium isotope splits easily with slow neutrons?","Какой изотоп урана легко делится медленными нейтронами?"],o:[["U-238","Уран-238"],["U-235","Уран-235"],["U-234","Уран-234"],["U-232","Уран-232"]],a:1,x:["Uranium-235. Natural uranium is only about 0.7% U-235; almost all the rest is U-238.","Уран-235. В природном уране его всего около 0,7%, почти всё остальное — уран-238."]},
+{q:["k-effective = 1 means the reactor is…","Коэффициент размножения k = 1 означает, что реактор…"],o:[["Shut down","Заглушен"],["Critical: a steady chain reaction","Критичен: цепная реакция идёт ровно"],["Supercritical: power rising","Надкритичен: мощность растёт"],["About to explode","Вот-вот взорвётся"]],a:1,x:["Each fission causes, on average, exactly one more. Power stays constant. Above 1, power grows; below 1, it dies away.","Каждое деление в среднем вызывает ровно одно новое. Мощность постоянна. Больше 1 — растёт, меньше 1 — затухает."]},
+{q:["Control rods are made of materials that…","Регулирующие стержни делают из материалов, которые…"],o:[["Absorb neutrons","Поглощают нейтроны"],["Emit neutrons","Испускают нейтроны"],["Reflect heat","Отражают тепло"],["Produce steam","Вырабатывают пар"]],a:0,x:["Boron or cadmium swallows neutrons. Pushing the rods in removes neutrons from the chain reaction.","Бор или кадмий «глотают» нейтроны. Вводя стержни, мы убираем нейтроны из цепной реакции."]},
+{q:["What does RBMK stand for?","Что означает РБМК?"],o:[["High-power channel-type reactor","Реактор большой мощности канальный"],["Fast breeder of mixed fuel","Быстрый реактор на смешанном топливе"],["Boiling reactor, Moscow design","Реактор кипящий московский"],["Radiation-proof block, model K","Радиационно-безопасный блок, модель К"]],a:0,x:["Reaktor Bolshoy Moshchnosti Kanalny: thousands of separate pressure channels in a huge graphite stack, cooled by boiling water.","Тысячи отдельных каналов в огромной графитовой кладке, охлаждаемых кипящей водой."]},
+{q:["What slows neutrons in an RBMK?","Что замедляет нейтроны в РБМК?"],o:[["Heavy water","Тяжёлая вода"],["Graphite","Графит"],["Liquid sodium","Жидкий натрий"],["Lead","Свинец"]],a:1,x:["Graphite. The other Soviet design, the VVER, uses ordinary water as both moderator and coolant.","Графит. А в другом советском реакторе, ВВЭР, замедлителем и теплоносителем служит обычная вода."]},
+{q:["Where does the energy of fission come from?","Откуда берётся энергия деления?"],o:[["Uranium burning chemically","Химическое горение урана"],["Lost mass turned into energy: E = mc²","Потерянная масса, ставшая энергией: E = mc²"],["Friction between neutrons","Трение нейтронов"],["Electricity stored in the rods","Электричество в стержнях"]],a:1,x:["The fragments weigh slightly less than the original nucleus. That missing mass becomes energy — about 200 MeV per fission.","Осколки чуть легче исходного ядра. Недостающая масса становится энергией — около 200 МэВ на одно деление."]},
+{q:["Why can a neutron easily get close to a nucleus?","Почему нейтрон легко приближается к ядру?"],o:[["It has no electric charge","У него нет заряда"],["It is very heavy","Он очень тяжёлый"],["Electrons pull it in","Его притягивают электроны"],["It moves faster than light","Он быстрее света"]],a:0,x:["The nucleus is positively charged and repels protons. A neutral neutron feels no such push.","Ядро заряжено положительно и отталкивает протоны. Нейтральный нейтрон этого не чувствует."]},
+{q:["A positive void coefficient means that when water turns to steam…","Положительный паровой коэффициент означает, что когда вода превращается в пар…"],o:[["Power rises","Мощность растёт"],["Power falls","Мощность падает"],["Nothing changes","Ничего не меняется"],["The reactor stops by itself","Реактор глохнет сам"]],a:0,x:["In an RBMK, water absorbs some neutrons. Steam absorbs fewer, so more fissions happen, power rises and still more steam forms. A dangerous feedback loop.","В РБМК вода поглощает часть нейтронов. Пар поглощает меньше — делений больше, мощность растёт, пара ещё больше. Опасная обратная связь."]},
+{q:["What is xenon poisoning (the “iodine pit”)?","Что такое отравление ксеноном («йодная яма»)?"],o:[["Xenon-135 builds up after power drops and absorbs neutrons","После снижения мощности копится ксенон-135 и поглощает нейтроны"],["Iodine leaks into the cooling water","Йод попадает в охлаждающую воду"],["Operators breathe xenon gas","Операторы вдыхают ксенон"],["The fuel turns into iodine","Топливо превращается в йод"]],a:0,x:["Xenon-135 is a fission product and a powerful neutron absorber. After power drops it accumulates for hours, making the reactor hard to bring back up.","Ксенон-135 — продукт деления и сильный поглотитель нейтронов. После снижения мощности он копится часами, и реактор трудно поднять снова."]},
+{q:["What is the half-life of iodine-131?","Каков период полураспада йода-131?"],o:[["8 seconds","8 секунд"],["8 days","8 суток"],["8 years","8 лет"],["8,000 years","8000 лет"]],a:1,x:["About 8 days: after 8 days half is left, after 16 a quarter. It is most dangerous soon after a release — which is why iodine tablets help.","Около 8 суток: через 8 суток остаётся половина, через 16 — четверть. Он опаснее всего сразу после выброса — поэтому помогают таблетки йода."]},
+{q:["How much U-235 does natural uranium contain?","Сколько урана-235 в природном уране?"],o:[["About 0.7%","Около 0,7%"],["About 20%","Около 20%"],["About 50%","Около 50%"],["About 90%","Около 90%"]],a:0,x:["Only 0.7%. RBMK fuel is enriched to about 2%; weapons need around 90%.","Всего 0,7%. Топливо РБМК обогащено примерно до 2%, для оружия нужно около 90%."]},
+{q:["What happens to the chain reaction if k is less than 1?","Что происходит с цепной реакцией, если k меньше 1?"],o:[["It speeds up","Разгоняется"],["It dies out","Затухает"],["It stays the same","Не меняется"],["It becomes fusion","Переходит в синтез"]],a:1,x:["Each generation of neutrons is smaller than the last, so the reaction fades. That is how a reactor is shut down.","Каждое поколение нейтронов меньше предыдущего — реакция затухает. Так реактор и глушат."]},
+{q:["Which radiation is stopped by a sheet of paper?","Какое излучение задерживает лист бумаги?"],o:[["Alpha","Альфа"],["Beta","Бета"],["Gamma","Гамма"],["Neutrons","Нейтронное"]],a:0,x:["Alpha particles are heavy and slow — paper or skin stops them. Beta needs aluminium; gamma needs lead or concrete.","Альфа-частицы тяжёлые и медленные — их остановит бумага или кожа. Для бета нужен алюминий, для гамма — свинец или бетон."]},
+{q:["What carries heat away from an RBMK core?","Что отводит тепло от активной зоны РБМК?"],o:[["Air","Воздух"],["Boiling water","Кипящая вода"],["Liquid sodium","Жидкий натрий"],["Helium gas","Гелий"]],a:1,x:["Water boils right in the channels and the steam goes straight to the turbines. Simple and cheap — but it ties the reactor’s power to steam.","Вода кипит прямо в каналах, пар идёт на турбины. Просто и дёшево — но мощность реактора оказывается связана с паром."]},
+{q:["Why is a reactor core surrounded by thick concrete and water?","Зачем активную зону окружают толстым бетоном и водой?"],o:[["To absorb radiation","Чтобы поглощать излучение"],["To keep it warm","Чтобы сохранять тепло"],["To make it heavier","Чтобы было тяжелее"],["To meet the plan","Для выполнения плана"]],a:0,x:["Concrete and water absorb gamma rays and neutrons, protecting people outside.","Бетон и вода поглощают гамма-излучение и нейтроны, защищая людей снаружи."]}];
+const CQ=[
+{q:["What is the binary number 1011 in decimal?","Чему равно двоичное число 1011 в десятичной системе?"],o:[["9","9"],["11","11"],["13","13"],["1011","1011"]],a:1,x:["8 + 0 + 2 + 1 = 11. Each binary digit is a power of two.","8 + 0 + 2 + 1 = 11. Каждый двоичный разряд — степень двойки."]},
+{q:["The Soviet ES EVM computers were built to be compatible with which Western machine?","С какой западной машиной были совместимы советские ЕС ЭВМ?"],o:[["IBM System/360","IBM System/360"],["Apple II","Apple II"],["Cray-1","Cray-1"],["Commodore 64","Commodore 64"]],a:0,x:["Around 1970 the USSR decided to copy the IBM/360 architecture so that Western software could be reused — at the cost of its own original designs.","Около 1970 года в СССР решили копировать архитектуру IBM/360, чтобы использовать западные программы, — ценой отказа от собственных разработок."]},
+{q:["How many different values can one byte (8 bits) hold?","Сколько разных значений может хранить один байт (8 бит)?"],o:[["8","8"],["64","64"],["256","256"],["1000","1000"]],a:2,x:["2⁸ = 256: from 0 to 255.","2⁸ = 256: от 0 до 255."]},
+{q:["What was a punch card for?","Для чего служила перфокарта?"],o:[["Storing a program or data as patterns of holes","Хранить программу или данные в виде отверстий"],["Paying in the canteen","Платить в столовой"],["Cooling the processor","Охлаждать процессор"],["Printing results","Печатать результаты"]],a:0,x:["Each card held one line of code or data. A program could be a deck of hundreds — which is why you number them.","Каждая карта — одна строка программы или данных. Программа могла занимать сотни карт, поэтому их нумеруют."]},
+{q:["What must an algorithm be?","Каким должен быть алгоритм?"],o:[["A finite, precise sequence of steps","Конечной точной последовательностью шагов"],["Written in Russian","Написанным по-русски"],["As long as possible","Как можно длиннее"],["Approved by the dean","Утверждённым деканом"]],a:0,x:["Each step must be unambiguous, and the process must end. Computers cannot guess what you meant.","Каждый шаг однозначен, и процесс должен завершиться. Машина не догадается, что ты имел в виду."]},
+{q:["A reactor control computer reads a sensor 10 times per second. How many readings per minute?","Управляющая ЭВМ опрашивает датчик 10 раз в секунду. Сколько опросов в минуту?"],o:[["60","60"],["100","100"],["600","600"],["6000","6000"]],a:2,x:["10 × 60 = 600. Fast feedback matters: a reactor’s power can change in seconds.","10 × 60 = 600. Быстрая обратная связь важна: мощность реактора может измениться за секунды."]},
+{q:["In a feedback control system, the controller…","В системе с обратной связью регулятор…"],o:[["Compares the measured value with the target and corrects the difference","Сравнивает измеренное значение с заданным и исправляет разницу"],["Ignores the sensors","Игнорирует датчики"],["Only switches things off","Только всё выключает"],["Waits for the operator","Ждёт оператора"]],a:0,x:["That is how automatic rod control keeps reactor power steady: measure, compare, adjust, repeat.","Так автоматика стержней держит мощность реактора: измерить, сравнить, подправить, повторить."]},
+{q:["Who led the building of MESM (1950), the first Soviet stored-program computer?","Кто руководил созданием МЭСМ (1950) — первой советской ЭВМ с хранимой программой?"],o:[["Sergey Lebedev","Сергей Лебедев"],["Sergey Korolev","Сергей Королёв"],["Igor Kurchatov","Игорь Курчатов"],["Lev Landau","Лев Ландау"]],a:0,x:["Sergey Lebedev, in Kyiv. He later designed the BESM series of computers.","Сергей Лебедев, в Киеве. Позже он создал серию машин БЭСМ."]}];
+const RQ=[Q[13],Q[10],
+{q:["Which unit was used for human radiation dose in the USSR in the 1980s?","В какой единице в СССР в 1980-е измеряли дозу облучения человека?"],o:[["Rem (бэр)","Бэр"],["Watt","Ватт"],["Volt","Вольт"],["Calorie","Калория"]],a:0,x:["The rem — “biological equivalent of a roentgen.” Today we use the sievert: 1 Sv = 100 rem.","Бэр — «биологический эквивалент рентгена». Сейчас используют зиверт: 1 Зв = 100 бэр."]},
+{q:["What are the three rules of protection from an external radiation source?","Каковы три правила защиты от внешнего источника излучения?"],o:[["Time, distance and shielding","Время, расстояние и экранирование"],["Vodka, iodine and luck","Водка, йод и удача"],["Speed, height and noise","Скорость, высота и шум"],["Sleep, food and exercise","Сон, еда и зарядка"]],a:0,x:["Spend less time near it, stay further away, put something dense in between. (Vodka does not help.)","Меньше времени рядом, дальше от источника, что-нибудь плотное между вами. (Водка не помогает.)"]},
+{q:["If you double your distance from a small source, the dose rate becomes…","Если удвоить расстояние до точечного источника, мощность дозы станет…"],o:[["Half","Вдвое меньше"],["A quarter","В четыре раза меньше"],["The same","Такой же"],["Double","Вдвое больше"]],a:1,x:["The inverse-square law: twice as far means the radiation spreads over four times the area.","Закон обратных квадратов: вдвое дальше — излучение распределяется по вчетверо большей площади."]},
+{q:["Why do iodine tablets protect the thyroid after a release?","Почему таблетки йода защищают щитовидную железу после выброса?"],o:[["They fill it with stable iodine, so radioactive iodine isn’t absorbed","Насыщают её стабильным йодом, и радиоактивный не усваивается"],["They kill radiation","Убивают радиацию"],["They make the skin thicker","Утолщают кожу"],["They don’t — it’s a myth","Никак — это миф"]],a:0,x:["The thyroid collects iodine. If it is already full of the normal kind, radioactive iodine-131 passes through instead.","Щитовидка накапливает йод. Если она уже насыщена обычным, радиоактивный йод-131 не задерживается."]},
+{q:["What does a Geiger counter detect?","Что регистрирует счётчик Гейгера?"],o:[["Ionising radiation, by counting particles that ionise gas in a tube","Ионизирующее излучение — по частицам, ионизирующим газ в трубке"],["Temperature","Температуру"],["Magnetic fields","Магнитное поле"],["Sound","Звук"]],a:0,x:["Each particle triggers a tiny discharge in the gas — that is the click you hear.","Каждая частица вызывает в газе маленький разряд — это и есть щелчок."]},
+{q:["What is typical natural background radiation?","Каков обычный естественный радиационный фон?"],o:[["About 10–20 microroentgen per hour","Около 10–20 микрорентген в час"],["Exactly zero","Ровно ноль"],["About 10 roentgen per hour","Около 10 рентген в час"],["About 1000 roentgen per hour","Около 1000 рентген в час"]],a:0,x:["Background comes from soil, rocks and cosmic rays. A meter that always reads zero is broken.","Фон создают грунт, камни и космические лучи. Прибор, который всегда показывает ноль, сломан."]}];
+const XQ=[
+{q:["In the Soviet planned economy, who decided how much each factory should produce?","Кто в советской плановой экономике решал, сколько должна производить фабрика?"],o:[["Gosplan, the State Planning Committee","Госплан"],["The market","Рынок"],["The workers, by vote","Рабочие голосованием"],["Foreign banks","Иностранные банки"]],a:0,x:["Gosplan set production targets for the whole country, passed down through ministries to every enterprise.","Госплан задавал плановые показатели для всей страны; через министерства они доходили до каждого предприятия."]},
+{q:["What was a five-year plan?","Что такое пятилетний план?"],o:[["State production targets for five years","Государственные задания по производству на пять лет"],["A five-year university course","Пятилетний курс института"],["A savings account","Сберегательный вклад"],["A housing queue","Очередь на квартиру"]],a:0,x:["The first began in 1928. In the early 1980s the country was in the eleventh (1981–85).","Первая началась в 1928 году. В начале 1980-х шла одиннадцатая (1981–1985)."]},
+{q:["What were “pripiski”?","Что такое «приписки»?"],o:[["Inflating reported output to show the plan was met","Завышение отчётных цифр ради выполнения плана"],["Extra stipend payments","Надбавки к стипендии"],["Registration in a dormitory","Прописка в общежитии"],["A kind of crib sheet","Вид шпаргалки"]],a:0,x:["Since bonuses depended on plan figures, inflated reports were common — and statistics drifted away from reality.","Премии зависели от выполнения плана, поэтому приписки были обычным делом — и статистика отрывалась от реальности."]},
+{q:["Who set the prices of most goods in the USSR?","Кто устанавливал цены на большинство товаров в СССР?"],o:[["A state price committee","Государственный комитет по ценам"],["Supply and demand","Спрос и предложение"],["Each shop","Каждый магазин"],["Auctions","Аукционы"]],a:0,x:["Goskomtsen fixed prices centrally, and many stayed the same for decades.","Госкомцен устанавливал цены централизованно, и многие не менялись десятилетиями."]},
+{q:["If a price is fixed below what people are willing to pay, what usually happens?","Что обычно происходит, если цена ниже той, что люди готовы платить?"],o:[["Shortages and queues","Дефицит и очереди"],["Surplus in every shop","Избыток в магазинах"],["Prices rise automatically","Цены автоматически растут"],["Nothing","Ничего"]],a:0,x:["More people want the item than there are items. The difference is paid in time spent in line — or with blat.","Желающих больше, чем товара. Разницу оплачивают временем в очереди — или блатом."]},
+{q:["A nail factory’s plan is measured in tonnes. What is it tempted to do?","План гвоздильного завода считают в тоннах. Что ему выгодно делать?"],o:[["Make heavy nails, whether or not anyone needs them","Делать тяжёлые гвозди, нужны они или нет"],["Make the nails people ask for","Делать гвозди, которые просят"],["Close the factory","Закрыть завод"],["Make screws instead","Делать шурупы"]],a:0,x:["The old joke: with a weight target the factory makes one giant nail; with a quantity target, millions of tiny useless ones.","Старый анекдот: при плане в тоннах завод делает один огромный гвоздь, при плане в штуках — миллионы крошечных и бесполезных."]},
+{q:["What did the USSR export most to earn foreign currency in the 1970s–80s?","Что СССР больше всего экспортировал ради валюты в 1970–80-е?"],o:[["Oil and gas","Нефть и газ"],["Computers","Компьютеры"],["Cars","Автомобили"],["Jeans","Джинсы"]],a:0,x:["Energy exports paid for imported grain and machinery, so falling oil prices in the mid-1980s hurt badly.","Экспорт энергоносителей оплачивал импорт зерна и оборудования, поэтому падение цен на нефть в середине 1980-х сильно ударило по стране."]},
+{q:["A 1 GW reactor runs at full power for a year (8,760 hours). How much electricity does it make?","Реактор на 1 ГВт работает год (8760 часов) на полной мощности. Сколько он выработает?"],o:[["8.76 million kWh","8,76 млн кВт·ч"],["8.76 billion kWh","8,76 млрд кВт·ч"],["1 billion kWh","1 млрд кВт·ч"],["365 kWh","365 кВт·ч"]],a:1,x:["1 GW = 1,000,000 kW; × 8,760 h = 8.76 billion kWh. Real plants make less because of maintenance stops.","1 ГВт = 1 000 000 кВт; × 8760 ч = 8,76 млрд кВт·ч. Реальные станции вырабатывают меньше из-за остановок на ремонт."]}];
+const BANK={reactor:Q,computing:CQ,radiation:RQ,economics:XQ};
+const MAJ={
+reactor:{n:["Reactor physics","Физика реакторов"],d:["The elite faculty: secret notebooks, security clearance, the best professors.","Элитный факультет: секретные тетради, допуск, лучшие профессора."],ex:["Nuclear physics","Ядерная физика"],sh:["Physics","Физика"]},
+computing:{n:["Computing & automation","Автоматика и ЭВМ"],d:["Punch cards, night shifts on the mainframe, and copying Western machines.","Перфокарты, ночные смены на ЭВМ и копирование западных машин."],ex:["Computing","Вычислительная техника"],sh:["Computing","ЭВМ"]},
+radiation:{n:["Radiation safety","Радиационная безопасность"],d:["You measure what others would rather not know.","Ты измеряешь то, что другие предпочли бы не знать."],ex:["Radiation safety","Радиационная безопасность"],sh:["Rad. safety","Радбез."]},
+economics:{n:["Engineering economics","Экономика отрасли"],d:["Five-year plans, prices set by committee, and figures that must add up — on paper.","Пятилетки, цены по решению комитета и цифры, которые сходятся — на бумаге."],ex:["Planned economy","Плановая экономика"],sh:["Economics","Экономика"]}};
+
+
+const SQ=[
+{q:["Explain nuclear fission from the standpoint of dialectical materialism.","Объясните деление ядра с позиций диалектического материализма."],o:[["The nucleus, torn by internal contradictions, makes a qualitative leap — the unity and struggle of opposites!","Ядро, раздираемое внутренними противоречиями, совершает качественный скачок — единство и борьба противоположностей!"],["A neutron is absorbed, the nucleus becomes unstable and splits.","Нейтрон поглощается, ядро становится неустойчивым и делится."],["Like the dean’s office: under enough pressure, it divides.","Как деканат: при достаточном давлении делится."]]},
+{q:["What is the decisive force of scientific progress?","Что является решающей силой научно-технического прогресса?"],o:[["The working class, led by the Communist Party!","Рабочий класс под руководством Коммунистической партии!"],["Good education and well-equipped laboratories.","Хорошее образование и оснащённые лаборатории."],["The supply department, when it works.","Отдел снабжения, когда он работает."]]},
+{q:["Why will socialist nuclear power surpass capitalist nuclear power?","Почему социалистическая атомная энергетика превзойдёт капиталистическую?"],o:[["Because it serves the people, not the profits of monopolies!","Потому что служит народу, а не прибылям монополий!"],["That depends on engineering quality and safety culture.","Это зависит от качества инженерии и культуры безопасности."],["Because our plan says so.","Потому что так записано в плане."]]},
+{q:["What is the role of a Komsomol member in the laboratory?","Какова роль комсомольца в лаборатории?"],o:[["To be in the vanguard of the struggle for the five-year plan!","Быть в авангарде борьбы за пятилетку!"],["To run careful experiments and report honest results.","Аккуратно ставить опыты и честно сообщать результаты."],["To guard the lab alcohol.","Охранять лабораторный спирт."]]},
+{q:["Name the main task set by the latest Party Congress.","Назовите главную задачу, поставленную последним съездом партии."],o:[["Raising efficiency and quality in every sphere of the economy!","Повышение эффективности и качества во всех сферах народного хозяйства!"],["Building more power plants, faster.","Строить больше электростанций, быстрее."],["Holding an even longer congress next time.","Провести следующий съезд ещё дольше."]]}];
+
+const END={
+army:{sc:"institute",k:["The end","Конец"],t:["Drafted","Призыв"],d:["Three failed exams and you are out. Within a month a draft notice arrives. Two years in the army — then, perhaps, you can reapply.","Три хвоста — и ты отчислен. Через месяц приходит повестка. Два года армии — а потом, может быть, восстановишься."]},
+expelled:{sc:"office",k:["The end","Конец"],t:["Expelled","Отчислен"],d:["Your official standing hits zero. You are expelled “for conduct unbecoming a Soviet student.” You end up as a night watchman in a boiler house — where, it turns out, half the interesting people in the country also work.","Твоя характеристика упала до нуля. Тебя отчисляют «за поведение, недостойное советского студента». Ты становишься ночным сторожем в котельной — где, как выясняется, работает половина интересных людей страны."]},
+village:{sc:"farm",t:["Village school teacher","Учитель в сельской школе"],d:["The commission takes one look at your reference letter. You are sent to teach physics in a village school beyond the Urals. The children are curious; the stove smokes. There are worse fates.","Комиссия смотрит на твою характеристику. Тебя отправляют учить физике в сельскую школу за Уралом. Дети любопытные, печка дымит. Бывает судьба и хуже."]},
+inspector:{sc:"plant",t:["State nuclear inspector","Инспектор по ядерной безопасности"],d:["Someone remembered your reports. You are assigned to the new nuclear safety inspectorate. Plant directors will hate you. Within a few years, the country will badly need people like you.","Кто-то запомнил твои докладные. Тебя распределяют в новую инспекцию по ядерной безопасности. Директора станций будут тебя ненавидеть. Через несколько лет стране очень понадобятся такие люди."]},
+research:{sc:"lab",t:["A Moscow research institute","Московский НИИ"],d:["The top assignment: a research institute in Moscow, a desk by the window and a Moscow residence permit. You will calculate neutron fields for the next thirty years.","Лучшее распределение: московский НИИ, стол у окна и московская прописка. Следующие тридцать лет ты будешь считать нейтронные поля."]},
+ministry:{sc:"office",t:["The Ministry","Министерство"],d:["Lyokha’s uncle makes a phone call. You get a desk at the Ministry of Medium Machine Building, where you will approve forms like B-17 for the rest of your career.","Дядя Лёхи делает звонок. Тебе дают стол в Министерстве среднего машиностроения, где ты всю карьеру будешь визировать формы вроде Б-17."]},
+atomgrad:{sc:"plant",t:["Atomgrad","Атомград"],d:["You are sent to a new town in the forest, where a nuclear plant is rising out of the mud. Young engineers, unfinished apartments, enormous responsibility. Your real story begins here.","Тебя направляют в новый город в лесу, где из грязи поднимается атомная станция. Молодые инженеры, недостроенные дома, огромная ответственность. Здесь начинается твоя настоящая история."]},
+factory:{sc:"city",t:["A boiler factory in the provinces","Котельный завод в провинции"],d:["You are assigned to a factory that makes boilers in a provincial town. Your reactor physics will mostly be used to win arguments in the canteen.","Тебя распределяют на котельный завод в провинции. Физика реакторов пригодится в основном в спорах в столовой."]}};
+const EPI=[["betrayed",["You sometimes think about Gosha, and the empty bed in room 412.","Иногда ты вспоминаешь Гошу и пустую кровать в 412-й."]],["warned",["Gosha became a professor. He never forgot who warned him.","Гоша стал профессором. Он не забыл, кто его предупредил."]],["cut_corners",["The Siberian barn was quietly demolished in 1984.","Сибирский коровник тихо снесли в 1984-м."]],["diploma_honest",["Your thesis is quietly passed from hand to hand among reactor designers.","Твой диплом тихо передают из рук в руки конструкторы реакторов."]],["diploma_appendix",["In April 1986, someone will finally read appendix 7.","В апреле 1986-го кто-то наконец прочтёт приложение 7."]],["diploma_silent",["In April 1986, you will remember the odd numbers in your desk drawer.","В апреле 1986-го ты вспомнишь о странных цифрах в ящике стола."]],["informer",["Years later, in an opened archive, you will find your own reports and recognise your handwriting.","Через много лет в открытом архиве ты найдёшь свои донесения и узнаешь свой почерк."]],["pripiski",["Your 100.4% became 104% at the ministry and 107% in the newspaper.","Твои 100,4% в министерстве стали 104%, а в газете — 107%."]],["badges_lost",["Those welders retired with no radiation dose on record at all.","Те сварщики вышли на пенсию без единой записи о дозе."]],["traveler",["You keep the Bulgarian jeans for twenty years.","Болгарские джинсы ты носишь двадцать лет."]]];
+
+/* ---------- scenes ---------- */
+const R=(x,y,w,h,c,e="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${c}" ${e}/>`;
+const Ci=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" class="${c}"/>`;
+const P=(d,c)=>`<path d="${d}" class="${c}"/>`;
+const W=(x,y,n,m,dx,dy,w,h)=>{let s="";for(let i=0;i<n;i++)for(let j=0;j<m;j++)s+=R(x+i*dx,y+j*dy,w,h,"k-wn");return s};
+const star=(cx,cy,r)=>{let p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.42:r;p.push((cx+q*Math.cos(a)).toFixed(1)+","+(cy+q*Math.sin(a)).toFixed(1))}return `<polygon points="${p.join(" ")}" class="k-au"/>`};
+const man=(x,y,c="k-dk")=>Ci(x,y-30,7,c)+P(`M${x-9} ${y}v-14q0-8 9-8q9 0 9 8v14z`,c);
+const pine=(x,y,s)=>P(`M${x} ${y-60*s}L${x+20*s} ${y-20*s}H${x+8*s}L${x+26*s} ${y}H${x-26*s}L${x-8*s} ${y-20*s}H${x-20*s}Z`,"k-tr");
+const tre=(cx,cy,r1,r2)=>{let s="";[-90,30,150].forEach(a=>{const A=(a-30)*Math.PI/180,B=(a+30)*Math.PI/180;s+=P(`M${cx+r1*Math.cos(A)} ${cy+r1*Math.sin(A)}L${cx+r2*Math.cos(A)} ${cy+r2*Math.sin(A)}A${r2} ${r2} 0 0 1 ${cx+r2*Math.cos(B)} ${cy+r2*Math.sin(B)}L${cx+r1*Math.cos(B)} ${cy+r1*Math.sin(B)}Z`,"k-dk")});return Ci(cx,cy,r2+6,"k-au")+s+Ci(cx,cy,r1-2,"k-dk")};
+const SC={
+institute:()=>R(0,0,640,240,"k-sky")+R(0,196,640,44,"k-gr")+Ci(80,160,40,"k-tr")+Ci(120,170,30,"k-tr")+Ci(560,158,44,"k-tr")+R(150,92,340,104,"k-bd")+R(270,40,100,156,"k-bd")+P("M290 40L320 12L350 40Z","k-dk")+star(320,14,10)+R(282,52,76,14,"k-rd")+W(166,106,5,3,20,28,11,16)+W(386,106,5,3,20,28,11,16)+[0,1,2,3].map(i=>R(284+i*20,118,9,78,"k-lt")).join("")+R(262,188,116,8,"k-lt")+man(218,196)+man(244,196,"k-rd")+man(430,196),
+dorm:()=>R(0,0,640,240,"k-wl")+R(0,200,640,40,"k-bd")+R(60,40,150,110,"k-dk")+R(66,46,66,98,"k-sky")+R(138,46,66,98,"k-sky")+star(170,70,7)+R(250,120,200,12,"k-dk")+R(250,60,200,10,"k-dk")+R(252,108,196,12,"k-rd")+R(254,48,192,12,"k-lt")+R(250,60,8,140,"k-dk")+R(442,60,8,140,"k-dk")+R(480,150,120,10,"k-dk")+R(490,160,8,40,"k-dk")+R(582,160,8,40,"k-dk")+Ci(520,138,12,"k-rd")+R(512,122,16,6,"k-dk")+R(556,128,18,22,"k-lt")+P("M585 200c-22 0-26-30-12-40c-6-14 6-26 16-18c10-8 22 4 16 18c14 10 10 40-12 40z","k-au")+R(594,96,4,70,"k-dk")+R(470,40,60,80,"k-rd")+star(500,70,16),
+farm:()=>R(0,0,640,240,"k-sky")+R(0,120,640,120,"k-gr")+[0,1,2,3,4].map(i=>P(`M0 ${140+i*20}Q320 ${130+i*22} 640 ${142+i*20}`,"k-ln")).join("")+[60,96,130].map(x=>R(x,92,4,28,"k-lt")+Ci(x+2,90,14,"k-tr")).join("")+R(380,110,150,60,"k-bd")+R(530,128,56,42,"k-rd")+R(540,134,30,18,"k-sky")+Ci(410,172,13,"k-dk")+R(496,166,26,10,"k-dk")+Ci(560,172,13,"k-dk")+[180,212,244].map(x=>R(x,170,26,30,"k-sk","rx=10")).join("")+man(300,206)+man(330,206,"k-rd"),
+lab:()=>R(0,0,640,240,"k-wl")+R(0,200,640,40,"k-bd")+R(240,70,160,130,"k-bd")+P("M240 70a80 18 0 0 1 160 0","k-lt")+R(240,196,160,8,"k-dk")+tre(320,130,10,30)+R(450,90,150,110,"k-dk")+[0,1,2].map(i=>Ci(485+i*40,125,13,"k-lt")).join("")+[0,1,2,3,4].map(i=>R(470+i*24,160,14,14,i==2?"k-rd":"k-au")).join("")+P("M400 150C430 150 420 190 450 190","k-ln")+R(40,60,140,90,"k-dk")+P("M52 130L80 100L100 115L130 80L168 92","k-ln")+man(200,200),
+meeting:()=>R(0,0,640,240,"k-rd")+R(0,180,640,60,"k-bd")+R(120,30,400,46,"k-dk")+star(320,53,16)+R(150,40,140,6,"k-au")+R(350,40,140,6,"k-au")+P("M280 120H360L350 190H290Z","k-dk")+R(276,112,88,10,"k-lt")+man(320,112,"k-lt")+[0,1,2,3,4,5,6,7,8,9,10].map(i=>Ci(40+i*58,214,14,"k-dk")).join("")+[0,1,2,3,4,5,6,7,8,9].map(i=>Ci(68+i*58,232,14,"k-dk")).join(""),
+exam:()=>R(0,0,640,240,"k-wl")+R(80,24,480,120,"k-dk")+`<text x="110" y="70" class="k-tb">k∞ = η · ε · p · f</text><text x="110" y="110" class="k-tb">E = mc²   ²³⁵U + n →</text>`+R(0,170,640,70,"k-bd")+R(60,160,520,14,"k-dk")+[0,1,2,3,4,5].map(i=>R(150+i*52,140,36,22,"k-lt",`transform="rotate(${(i%3-1)*8} ${168+i*52} 151)"`)).join("")+R(480,100,6,60,"k-dk")+P("M462 104H504L494 84H472Z","k-rd")+Ci(483,112,6,"k-au"),
+siberia:()=>R(0,0,640,240,"k-sky")+R(0,190,640,50,"k-gr")+[30,80,130,520,580].map((x,i)=>pine(x,196,1+(i%2)*.4)).join("")+R(220,110,200,82,"k-bd")+W(236,124,6,2,30,32,18,20).replace(/k-wn/g,"k-sky")+P("M460 196V30M460 34H600M460 34L410 60M580 34V90","k-ln")+R(574,90,14,16,"k-dk")+P("M330 214l10-24l10 24z","k-au")+man(300,214)+man(370,214,"k-rd"),
+plant:()=>R(0,0,640,240,"k-sky")+R(0,196,640,44,"k-gr")+R(0,206,640,34,"k-wn")+R(120,96,300,100,"k-bd")+R(200,60,140,40,"k-bd")+W(140,120,9,2,30,34,16,16)+[0,1,2,3,4,5,6].map(i=>R(450,26+i*24,26,12,i%2?"k-lt":"k-rd")).join("")+R(450,26,26,170,"k-dk","opacity=.15")+P("M540 196L560 60L580 196M548 130H572M544 160H576","k-ln")+P("M580 64L640 74","k-ln"),
+city:()=>R(0,0,640,240,"k-sky")+R(0,196,640,44,"k-bd")+R(30,40,150,156,"k-lt")+W(44,52,5,6,26,22,14,12)+R(460,30,160,166,"k-lt")+W(474,42,5,7,28,20,14,11)+R(200,100,240,96,"k-bd")+R(212,108,216,26,"k-rd")+`<text x="320" y="127" text-anchor="middle" class="k-tx">ГАСТРОНОМ</text>`+R(228,146,70,50,"k-dk")+R(342,146,70,50,"k-sky")+[0,1,2,3,4,5,6,7].map(i=>man(240+i*30+(i%2)*4,214,i===3?"k-rd":"k-dk")).join(""),
+office:()=>R(0,0,640,240,"k-wl")+R(0,196,640,44,"k-bd")+R(250,30,140,100,"k-dk")+R(260,40,120,80,"k-lt")+Ci(320,70,16,"k-bd")+P("M290 120q0-30 30-30q30 0 30 30z","k-bd")+R(120,150,400,14,"k-dk")+R(140,164,14,40,"k-dk")+R(486,164,14,40,"k-dk")+R(160,128,40,22,"k-dk")+Ci(180,134,7,"k-au")+R(430,120,24,30,"k-lt")+R(426,128,32,22,"k-au","opacity=.7")+R(40,70,70,126,"k-bd")+[0,1,2].map(i=>R(48,80+i*38,54,30,"k-lt")).join("")+R(540,60,60,90,"k-sky")+[0,1,2,3,4].map(i=>R(540,64+i*18,60,6,"k-dk","opacity=.35")).join("")};
+const scene=n=>`<div class="scene"><svg viewBox="0 0 640 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(SC[n]||SC.institute)()}</svg></div>`;
+
+/* ---------- state ---------- */
+const KEY="atomgrad-student-v2";
+const load=()=>{try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const saved=load();
+let S={lang:(saved&&saved.lang)||((navigator.language||"").startsWith("ru")?"ru":"en"),screen:"title",origin:"village",major:"reactor",startY:1};
+const L=a=>Array.isArray(a)?a[S.lang==="ru"?1:0]:a;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cl=v=>Math.max(0,Math.min(100,v));
+const STN={know:U.know,kom:U.kom,blat:U.blat,rub:U.rub,tails:U.tails};
+const pOf=o=>Math.max(.05,Math.min(.95,o[1]+S.st[o[0]]*o[2]));
+const meets=r=>r[0]==="rub"?S.rub>=r[1]:S.st[r[0]]>=r[1];
+const QB=()=>BANK[S.major]||Q;
+const MJ=()=>MAJ[S.major]||MAJ.reactor;
+const termL=()=>S.lang==="ru"?`${S.year} курс · ${L(S.sem?U.spring:U.autumn)} ${1979+S.year-1+S.sem}`:`Year ${S.year} · ${L(S.sem?U.spring:U.autumn)} ${1979+S.year-1+S.sem}`;
+
+function newGame(){
+  const o=ORI[S.origin],y=S.startY,b=y-1;
+  S={lang:S.lang,origin:S.origin,major:S.major,startY:y,year:y,sem:0,st:Object.assign({},o.st),rub:o.rub+b*15,tails:0,flags:{},badges:[],used:[],grades:[],plan:[],pi:0,screen:"event",cur:null,out:null,exam:null,qused:[],sp:[]};
+  S.st.know=cl(S.st.know+b*10);S.st.kom=cl(S.st.kom+b*3);S.st.blat=cl(S.st.blat+b*5);
+  startSemester();
+}
+const okE=e=>(!e.y||S.year>=e.y)&&(!e.when||e.when(S))&&(!e.mj||e.mj===S.major);
+function pick(n){
+  const base=EV.filter(e=>!e.fixed&&!e.v&&!S.used.includes(e.id)&&okE(e));
+  const mj=shuf(base.filter(e=>e.mj)),rest=shuf(base.filter(e=>!e.mj));
+  let a=[];if(mj.length&&(S.startY>=3||Math.random()<.5))a.push(mj[0].id);
+  a=a.concat(rest.map(e=>e.id)).slice(0,n);
+  if(a.length<n)a=a.concat(shuf(EV.filter(e=>e.rep&&okE(e)&&!a.includes(e.id))).slice(0,n-a.length).map(e=>e.id));
+  return a;
+}
+function vignette(){
+  const h=EV.find(e=>e.h&&e.h[0]===S.year&&e.h[1]===S.sem);if(h)return h.id;
+  let p=EV.filter(e=>e.v&&!e.h&&!S.used.includes(e.id));
+  if(!p.length)p=EV.filter(e=>e.v&&!e.h);
+  return p.length?shuf(p)[0].id:null;
+}
+function startSemester(){
+  const f=[];
+  if(S.tails>0)f.push("retake");
+  if(S.year===1&&S.sem===0)f.push("dorm_intro","kartoshka");
+  if(!S.flags.spoke&&(S.sem===1||S.startY>=3))f.push("speech");
+  if((S.year===4&&S.sem===1)||(S.startY===5&&S.sem===0))f.push("practice");
+  S.plan=f.concat(pick(Math.max(1,3-f.length)));
+  if(S.year===5&&S.sem===1)S.plan.push("diploma");
+  const v=vignette();if(v)S.plan.splice(Math.floor(Math.random()*(S.plan.length+(S.year===5&&S.sem===1?0:1))),0,v);
+  S.plan.push("EXAM");S.pi=0;go();
+}
+function go(){
+  const id=S.plan[S.pi];
+  if(id==="EXAM"){startExam();return}
+  S.cur=id;S.sp=[];if(!S.used.includes(id))S.used.push(id);
+  const e=EVM[id];if(e.v&&e.fx)apply(e.fx);
+  S.screen="event";save();render();
+}
+function advance(){S.pi++;if(S.pi<S.plan.length)go();else nextSemester()}
+function nextSemester(){if(S.sem===0)S.sem=1;else{S.sem=0;S.year++}startSemester()}
+function apply(fx){for(const k in fx){const v=fx[k];if(k==="rub")S.rub=Math.max(0,S.rub+v);else if(k==="tails")S.tails=Math.max(0,S.tails+v);else if(k in S.st)S.st[k]=cl(S.st[k]+v)}}
+function addB(b){if(b&&!S.badges.includes(b)){S.badges.push(b);return b}return null}
+function choose(i){
+  const c=EVM[S.cur].ch[i];if(!c||(c.req&&!meets(c.req)))return;
+  let r=c,ok=true;if(c.odds){ok=Math.random()<pOf(c.odds);if(!ok)r=c.fail}
+  apply(r.fx||{});if(r.f)S.flags[r.f]=1;const nb=addB(r.b);
+  if(r.nx)S.plan.splice(S.pi+1,0,r.nx);
+  S.out={o:r.o,fx:r.fx||{},b:nb,ok,risky:!!c.odds,l:c.l};S.screen="out";save();render();
+}
+function deliver(){
+  if(S.sp.length!==3)return;
+  const c=S.sp.filter(i=>PHR[i].c).length;
+  const R4={3:[{kom:12},"wooden",["Thunderous applause. Nobody remembers a word. Perfect.","Бурные аплодисменты. Никто не запомнил ни слова. Идеально."]],
+    2:[{kom:6},null,["Solid applause. The komsorg nods in all the right places.","Дружные аплодисменты. Комсорг кивает в нужных местах."]],
+    1:[{kom:-2,blat:5},null,["Murmurs in the hall. Afterwards, a few students thank you in the corridor.","В зале шум. Потом несколько студентов благодарят тебя в коридоре."]],
+    0:[{kom:-16,blat:8},"truth",["Silence. The komsorg changes the subject. Three weeks later, strangely, the showers are fixed.","Тишина. Комсорг переводит разговор. Через три недели, как ни странно, душевые починили."]]}[c];
+  apply(R4[0]);const nb=addB(R4[1]);S.flags.spoke=1;
+  S.out={o:R4[2],fx:R4[0],b:nb,ok:true,risky:false,l:[S.sp.map(i=>PHR[i].t[0]).join(" "),S.sp.map(i=>PHR[i].t[1]).join(" ")]};
+  S.screen="out";save();render();
+}
+function afterOut(){if(S.st.kom<=0)return endGame("expelled");advance()}
+
+/* exams */
+function setQ(){const E=S.exam,q=QB()[E.qs[E.i]];const n=S.st.know>=80?2:S.st.know>=50?1:0;E.strike=shuf([0,1,2,3].filter(j=>j!==q.a)).slice(0,n);E.ord=shuf([0,1,2,3]);E.ans=null;E.show=-1}
+function startExam(){
+  const B=QB();let pool=B.map((_,i)=>i).filter(i=>!S.qused.includes(i));if(pool.length<3){S.qused=[];pool=B.map((_,i)=>i)}
+  const qs=shuf(pool).slice(0,3);S.qused=S.qused.concat(qs);
+  S.exam={qs,i:0,c:0,crib:false,caught:false,tk:1+Math.floor(Math.random()*30)};setQ();S.screen="exam";save();render();
+}
+const cribP=()=>Math.max(.08,.32-S.st.blat*.003);
+function answer(j){const E=S.exam;if(E.ans!==null||E.caught||E.strike.includes(j))return;E.ans=j;if(j===QB()[E.qs[E.i]].a)E.c++;save();render()}
+function crib(){const E=S.exam;if(E.crib||E.ans!==null)return;E.crib=true;if(Math.random()<cribP()){E.caught=true;apply({kom:-16});E.nb=addB("caught")}else{E.show=QB()[E.qs[E.i]].a;E.nb=addB("crib")}save();render()}
+function nextQ(){const E=S.exam;if(!E.caught&&E.i<2){E.i++;setQ();save();render()}else finishPhys()}
+function finishPhys(){const E=S.exam;E.phys=E.caught?2:[2,3,4,5][E.c];E.sq=Math.floor(Math.random()*SQ.length);E.sord=shuf([0,1,2]);E.sa=null;S.screen="sci";save();render()}
+function sciAns(j){
+  const E=S.exam;if(E.sa!==null)return;E.sa=j;const k=S.st.kom;let g,fb;
+  if(j===0){g=k>=40?5:4;fb=g===5?["“Exactly. Well formulated.” She doesn’t look up.","«Именно. Хорошо сформулировано». Она не поднимает глаз."]:["“Correct, but I sense insincerity.”","«Верно, но я чувствую неискренность»."]}
+  else if(j===1){g=k>=65?4:3;fb=["“That is physics, not philosophy. But… acceptable.”","«Это физика, а не философия. Но… допустимо»."]}
+  else{if(k>=85){g=3;fb=["She almost smiles. “You are lucky I know your Komsomol record.”","Она почти улыбается. «Вам повезло, что я знаю вашу характеристику»."]}else{g=2;apply({kom:-10});fb=["“Are you joking, comrade?” She writes a note — not in your record book.","«Вы шутите, товарищ?» Она что-то записывает — не в зачётку."]}}
+  E.sci=g;E.sfb=fb;save();render();
+}
+function finishSession(){
+  const E=S.exam,p=E.phys,c=E.sci;S.grades.push({y:S.year,s:S.sem,p,c});
+  if(p===2)S.tails++;if(c===2)S.tails++;
+  const nb=[];if(p===2||c===2)nb.push(addB("tail"));if(p===5&&c===5)nb.push(addB("excellent"));
+  const stip=Math.min(p,c)>=4?(p===5&&c===5?50:40):0,home=ORI[S.origin].home,food=150,other=40,live=food+other;
+  S.rub+=stip*5+home-live;let broke=false;if(S.rub<0){S.rub=0;broke=true;S.st.know=cl(S.st.know-5)}
+  S.fin={stip,home,food,other,broke,nb:nb.filter(Boolean)};S.screen="res";save();render();
+}
+function afterRes(){
+  if(S.tails>=3)return endGame("army");
+  if(S.st.kom<=0)return endGame("expelled");
+  if(S.year===5&&S.sem===1)return endGame(raspred());
+  if(S.year===2&&S.sem===1&&!S.flags.summer){S.flags.summer=1;S.plan=["stroy"];S.pi=0;go();return}
+  nextSemester();
+}
+function raspred(){const f=S.flags,t=S.st;
+  if(t.kom<25)return"village";
+  if(f.whistle&&f.diploma_honest&&t.know>=55)return"inspector";
+  if(t.know>=75&&t.kom>=60)return"research";
+  if(t.blat>=65)return"ministry";
+  if(t.know>=50)return"atomgrad";
+  return"factory"}
+function endGame(id){S.screen="end";S.ending=id;save();render()}
+
+/* ---------- render ---------- */
+const $=id=>document.getElementById(id);
+const chips=fx=>{const a=Object.keys(fx).filter(k=>fx[k]&&STN[k]);if(!a.length)return"";return`<div class="chips">${a.map(k=>{const v=fx[k],bad=k==="tails"?v>0:v<0;return`<span class="chip ${bad?"neg":""}">${v>0?"+":"−"}${Math.abs(v)}${k==="rub"?" ₽":""} ${L(STN[k])}</span>`}).join("")}</div>`};
+const nbH=b=>b?`<div class="newb">★ ${L(U.newb)} ${L(BD[b])}</div>`:"";
+function hud(){
+  if(!S.st){$("hud").innerHTML=`<div class="how"><h3 style="margin-top:0;color:var(--ink)">${L(["How it works","Как играть"])}</h3><p>${L(["Watch three things: <b>Knowledge</b> gets you through exams; <b>Standing</b> is your official Komsomol record — if it hits zero, you are expelled; <b>Connections</b> (blat) are the favours that make Soviet life work. Plus rubles.","Следи за тремя вещами: <b>Знания</b> помогают на экзаменах; <b>Характеристика</b> — твоя официальная комсомольская репутация, на нуле — отчисление; <b>Блат</b> — услуги, на которых держится советская жизнь. И рубли."])}</p><p>${L(["Each term brings a few situations — some are choices, some just happen. Risky choices show their odds on the button.","Каждый семестр — несколько ситуаций: в одних надо выбирать, другие просто случаются. У рискованных решений шанс указан на кнопке."])}</p><p>${L(["At the end of term: an oral exam in your major and a Scientific Communism exam. Three failed exams and you’re out.","В конце семестра — устный экзамен по специальности и по научному коммунизму. Три хвоста — и отчисление."])}</p></div>`;return}
+  const bars=["know","kom","blat"].map(k=>`<div class="stat ${k==="kom"&&S.st.kom<25?"tr":""}"><span>${L(STN[k])}</span><div class="bar"><i style="width:${S.st[k]}%"></i></div><em>${S.st[k]}</em></div>`).join("");
+  $("hud").innerHTML=`<div class="hudtop"><b>${termL()}</b><span>${L(MJ().n)}</span></div>${bars}<div class="money"><span>${L(U.rub)}: <b>${S.rub} ₽</b></span><span>${L(U.tails)}: <b>${S.tails}</b></span></div>${S.st.kom<25?`<div class="warn">${L(U.thick)}</div>`:""}${S.tails>=2?`<div class="warn">${L(U.tailw)}</div>`:""}`;
+}
+function book(){
+  const g=S.grades||[],b=S.badges||[];
+  const rows=g.map(r=>`<tr><td>${S.lang==="ru"?`${r.y} к., ${L(r.s?U.spring:U.autumn)}`:`Y${r.y} ${L(r.s?U.spring:U.autumn)}`}</td><td class="g ${r.p===2?"f":""}">${r.p} · ${L(GR[r.p])}</td><td class="g ${r.c===2?"f":""}">${r.c} · ${L(GR[r.c])}</td></tr>`).join("");
+  $("book").innerHTML=`<div class="bk"><h3>${L(U.book)}</h3>${g.length?`<table><thead><tr><th>${L(U.sem)}</th><th>${L(MJ().sh)}</th><th>${L(U.sci)}</th></tr></thead><tbody>${rows}</tbody></table>`:`<p class="empty">${L(U.nogr)}</p>`}
+  <h3 style="margin-top:16px">${L(U.exp)} · ${b.length}/${Object.keys(BD).length}</h3><div class="badges">${b.length?b.map(k=>`<span class="bdg">${L(BD[k])}</span>`).join(""):`<span class="empty">—</span>`}</div></div>`;
+}
+const opt=(a,k,on,n,d)=>`<button class="ch ${on?"on":""}" aria-pressed="${on}" data-a="${a}" data-v="${k}">${L(n)}<small>${L(d)}</small></button>`;
+function main(){
+  const c=$("card");let h="";
+  if(S.screen==="title"){
+    h=scene("institute")+`<div class="pad"><p class="kick">${L(["Moscow, 1979","Москва, 1979"])}</p><h1>${L(["Atomgrad: Student Years","Атомград: студенческие годы"])}</h1><p class="lead">${L(["You have just been admitted to the Institute of Engineering Physics. Graduate, and the state will assign you a job — where depends on your grades, your Komsomol record, your connections and the choices you make. Get into too much trouble, and you won’t graduate at all.","Ты только что поступил в Инженерно-физический институт. Окончишь — государство распределит тебя на работу. Куда — зависит от оценок, комсомольской характеристики, связей и твоих решений. Наберёшь слишком много неприятностей — не окончишь вообще."])}</p>
+    <h3>${L(["Who are you?","Кто ты?"])}</h3><div class="opts">${Object.keys(ORI).map(k=>opt("ori",k,S.origin===k,ORI[k].n,ORI[k].d)).join("")}</div>
+    <h3>${L(["What will you study?","На каком факультете?"])}</h3><div class="opts">${Object.keys(MAJ).map(k=>opt("mj",k,S.major===k,MAJ[k].n,MAJ[k].d)).join("")}</div>
+    <h3>${L(["Where do you start?","С чего начать?"])}</h3><div class="opts">${[1,3,5].map(k=>opt("sy",k,S.startY===k,STARTS[k].n,STARTS[k].d)).join("")}</div>
+    <div class="row"><button class="go" data-a="start">${L(["Enrol","Поступить"])}</button>${saved&&saved.screen&&saved.screen!=="title"&&saved.screen!=="end"?`<button class="ghost" data-a="resume">${L(["Continue saved game","Продолжить сохранённую игру"])}</button>`:""}</div></div>`;
+  }
+  else if(S.screen==="event"){
+    const e=EVM[S.cur],d=e.dm&&e.dm[S.major]?e.dm[S.major]:e.d;
+    if(e.special){
+      h=scene(e.sc)+`<div class="pad"><p class="kick">${termL()}</p><h2>${L(e.t)}</h2><p class="lead">${L(d)}</p><div class="opts">${PHR.map((p,i)=>`<button class="ch ${S.sp.includes(i)?"on":""}" aria-pressed="${S.sp.includes(i)}" data-a="ph" data-i="${i}">${L(p.t)}</button>`).join("")}</div><div class="speech">${S.sp.length?S.sp.map(i=>L(PHR[i].t)).join(" ")+"…":L(["Your speech will appear here.","Здесь появится твоя речь."])}</div><div class="row"><button class="go" data-a="deliver" ${S.sp.length===3?"":"disabled"}>${L(["Deliver the speech","Выступить"])} (${S.sp.length}/3)</button></div></div>`;
+    }else if(e.v){
+      h=scene(e.sc)+`<div class="pad"><p class="kick">${termL()} · ${L(e.h?["In the news","Новости"]:["Student life","Студенческая жизнь"])}</p><h2>${L(e.t)}</h2><p class="lead">${L(d)}</p>${chips(e.fx||{})}<div class="row"><button class="go" data-a="out">${L(U.cont)}</button></div></div>`;
+    }else{
+      h=scene(e.sc)+`<div class="pad"><p class="kick">${termL()}</p><h2>${L(e.t)}</h2><p class="lead">${L(d)}</p><div class="choices">${e.ch.map((c,i)=>{const dis=c.req&&!meets(c.req);let m="";if(dis)m=`${L(U.needs)}: ${c.req[0]==="rub"?c.req[1]+" ₽":L(STN[c.req[0]])+" "+c.req[1]}`;else if(c.odds)m=`${L(U.chance)} ≈ ${Math.round(pOf(c.odds)*100)}% · ${L(STN[c.odds[0]])}`;return`<button class="ch" data-a="ch" data-i="${i}" ${dis?"disabled":""}>${L(c.l)}${m?`<small>${m}</small>`:""}</button>`}).join("")}</div></div>`;
+    }
+  }
+  else if(S.screen==="out"){
+    const e=EVM[S.cur],o=S.out;
+    h=scene(e.sc)+`<div class="pad"><p class="kick">${termL()}</p><h2>${L(e.t)}</h2><p class="chose">${L(U.you)} ${L(o.l)}</p><div class="result ${o.ok?"":"bad"}">${o.risky?`<span class="tag ${o.ok?"":"bad"}">${L(o.ok?U.ok:U.fail)}</span><br>`:""}${L(o.o)}${chips(o.fx)}${nbH(o.b)}</div><div class="row"><button class="go" data-a="out">${L(U.cont)}</button></div></div>`;
+  }
+  else if(S.screen==="exam"){
+    const E=S.exam,q=QB()[E.qs[E.i]],done=E.ans!==null;
+    const note=E.strike.length?L(["You remember the lecture — some answers are clearly wrong.","Ты помнишь лекцию — некоторые ответы явно неверны."]):"";
+    h=scene("exam")+`<div class="pad"><p class="kick">${L(["Exam session","Сессия"])} · ${L(MJ().ex)} — ${L(["question","вопрос"])} ${E.i+1}/3</p><h2>${L(["Ticket no.","Билет №"])} ${E.tk}</h2><p class="lead">${L(q.q)}</p>`;
+    if(E.caught){h+=`<div class="result bad"><span class="tag bad">${L(["Caught!","Попался!"])}</span><br>${L(["The examiner holds your crib sheet up to the light. “Interesting handwriting. Fail.” The exam is over.","Экзаменатор рассматривает твою шпаргалку на свет. «Интересный почерк. Неуд». Экзамен окончен."])}${chips({kom:-16})}${nbH(E.nb)}</div><div class="row"><button class="go" data-a="nq">${L(U.cont)}</button></div></div>`}
+    else{
+      h+=`<div class="choices">${E.ord.map(j=>{let cls="ch";if(E.strike.includes(j))cls+=" strike";if(done&&j===q.a)cls+=" right";else if(done&&j===E.ans)cls+=" wrong";else if(!done&&j===E.show)cls+=" right";return`<button class="${cls}" data-a="ans" data-i="${j}" ${done||E.strike.includes(j)?"disabled":""}>${L(q.o[j])}</button>`}).join("")}</div>${note?`<p class="note">${note}</p>`:""}`;
+      if(E.show>=0&&!done)h+=`<p class="note">${L(["The crib sheet in your sleeve has the answer. Nobody noticed.","Шпаргалка в рукаве знает ответ. Никто не заметил."])}</p>`;
+      if(done)h+=`<div class="exp"><b>${L(E.ans===q.a?["Correct.","Верно."]:["Not quite.","Не совсем."])}</b> ${L(q.x)}</div><div class="row"><button class="go" data-a="nq">${L(U.cont)}</button></div>`;
+      else if(!E.crib)h+=`<div class="row"><button class="ghost" data-a="crib">${L(["Use a crib sheet","Достать шпаргалку"])} · ${L(["risk of being caught","риск попасться"])} ≈ ${Math.round(cribP()*100)}%</button></div>`;
+      h+=`</div>`;
+    }
+  }
+  else if(S.screen==="sci"){
+    const E=S.exam,q=SQ[E.sq];
+    h=scene("meeting")+`<div class="pad"><p class="kick">${L(["Exam session · Scientific communism","Сессия · Научный коммунизм"])}</p><h2>${L(["Docent Pykhtina peers over her glasses","Доцент Пыхтина смотрит поверх очков"])}</h2><p class="lead">${L(q.q)}</p><div class="choices">${E.sord.map(j=>`<button class="ch ${E.sa===j?"on":""}" data-a="sci" data-i="${j}" ${E.sa!==null?"disabled":""}>${L(q.o[j])}</button>`).join("")}</div>${E.sa!==null?`<div class="result ${E.sci===2?"bad":""}">${L(E.sfb)}<br><span class="stamp ${E.sci===2?"f":""}">${E.sci} · ${L(GR[E.sci])}</span></div><div class="row"><button class="go" data-a="fin">${L(["See results","Итоги сессии"])}</button></div>`:""}</div>`;
+  }
+  else if(S.screen==="res"){
+    const E=S.exam,F=S.fin;
+    h=scene("exam")+`<div class="pad"><p class="kick">${termL()}</p><h2>${L(["Session results","Итоги сессии"])}</h2><div><span class="stamp ${E.phys===2?"f":""}">${L(MJ().sh)}: ${E.phys}</span><span class="stamp ${E.sci===2?"f":""}">${L(U.sci)}: ${E.sci}</span></div>
+    <table class="fin" style="margin-top:14px"><tbody><tr><td>${L(["Stipend × 5 months","Стипендия × 5 месяцев"])}${F.stip?"":` <small>(${L(["no stipend with a 3 or lower","с тройками стипендию не платят"])})</small>`}</td><td>+${F.stip*5} ₽</td></tr><tr><td>${L(["Help from family","Помощь семьи"])}</td><td>+${F.home} ₽</td></tr><tr><td>${L(["Food: canteen and groceries","Еда: столовая и продукты"])}</td><td>−${F.food} ₽</td></tr><tr><td>${L(["Dorm, metro, books, soap","Общежитие, метро, книги, мыло"])}</td><td>−${F.other} ₽</td></tr><tr><td><b>${L(U.rub)}</b></td><td><b>${S.rub} ₽</b></td></tr></tbody></table>
+    ${F.broke?`<p class="warn">${L(["The money ran out. You spent nights unloading freight wagons at the rail yard — the classic student side job. The bills got paid; your studies suffered.","Деньги кончились. По ночам ты разгружал вагоны на товарной станции — классическая студенческая подработка. Концы с концами свёл, учёба пострадала."])}</p>${chips({know:-5})}`:""}${E.phys===2||E.sci===2?`<p class="warn">${L(["A failed exam: you have a tail to retake next term.","Неуд: в следующем семестре пересдача."])}</p>`:""}
+    ${F.nb.map(nbH).join("")}<div class="row"><button class="go" data-a="res">${L(U.cont)}</button></div></div>`;
+  }
+  else if(S.screen==="end"){
+    const e=END[S.ending],epi=EPI.filter(x=>S.flags[x[0]]||S.badges.includes(x[0])).map(x=>`<li>${L(x[1])}</li>`).join("");
+    h=scene(e.sc)+`<div class="pad"><p class="kick">${L(e.k||["Job assignment","Распределение"])} · ${L(MJ().n)}</p><h1>${L(e.t)}</h1><p class="lead">${L(e.d)}</p>${epi?`<h3>${L(["Epilogue","Эпилог"])}</h3><ul class="epi">${epi}</ul>`:""}<p class="note">${L(["Experiences collected","Собрано достижений"])}: ${S.badges.length} / ${Object.keys(BD).length}. ${L(["Different choices — and different majors — lead to different lives.","Другие решения — и другие факультеты — ведут к другой жизни."])}</p><div class="row"><button class="go" data-a="again">${L(["Play again","Сыграть снова"])}</button></div></div>`;
+  }
+  c.innerHTML=`<div class="fade">${h}</div>`;
+}
+function render(){
+  document.documentElement.lang=S.lang;$("lang").textContent=S.lang==="ru"?"EN":"RU";$("brand").textContent=L(U.brand);$("sub").textContent=L(U.sub);
+  hud();book();main();
+}
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-a]");if(!b||b.disabled)return;
+  const a=b.dataset.a,i=+b.dataset.i,top=()=>{const r=$("card").getBoundingClientRect();if(r.top<0)$("card").scrollIntoView({block:"start"})};
+  if(a==="lang"){S.lang=S.lang==="ru"?"en":"ru";if(S.screen!=="title")save();render();return}
+  if(a==="ori"){S.origin=b.dataset.v;render();return}
+  if(a==="mj"){S.major=b.dataset.v;render();return}
+  if(a==="sy"){S.startY=+b.dataset.v;render();return}
+  if(a==="start"){newGame();top();return}
+  if(a==="resume"){S=saved;render();top();return}
+  if(a==="ch"){choose(i);return}
+  if(a==="ph"){const k=S.sp.indexOf(i);if(k>=0)S.sp.splice(k,1);else if(S.sp.length<3)S.sp.push(i);render();return}
+  if(a==="deliver"){deliver();return}
+  if(a==="out"){afterOut();top();return}
+  if(a==="ans"){answer(i);return}
+  if(a==="crib"){crib();return}
+  if(a==="nq"){nextQ();top();return}
+  if(a==="sci"){sciAns(i);return}
+  if(a==="fin"){finishSession();top();return}
+  if(a==="res"){afterRes();top();return}
+  if(a==="again"){S={lang:S.lang,screen:"title",origin:S.origin,major:S.major,startY:S.startY};try{localStorage.removeItem(KEY)}catch(e){}render();top()}
+});
+render();
+}
+</script>
+</body>
+</html>

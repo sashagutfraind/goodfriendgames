@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Good Friend Games</title>
+<meta name="description" content="Small educational browser games: a power grid puzzle for kids and a bilingual game about Soviet student life. Free, no install.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#14161c);--ink:light-dark(#1d1b19,#f1efe9);--mut:light-dark(#5d5850,#aaa69d);--card:light-dark(#fff,#1e2129);--line:light-dark(#eadfcc,#30343e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif}
+header{padding:clamp(36px,7vw,80px) max(5vw,18px) 20px;max-width:1100px;margin:0 auto}
+h1{font:700 clamp(36px,6vw,58px)/1.05 Fredoka,sans-serif;margin:0 0 10px}
+header p{color:var(--mut);max-width:60ch;margin:0}
+main{max-width:1100px;margin:0 auto;padding:20px max(5vw,18px) 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+a.game{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.07);transition:transform .2s,box-shadow .2s}
+a.game:hover,a.game:focus-visible{transform:translateY(-4px);box-shadow:0 14px 36px rgba(0,0,0,.13)}
+a.game:focus-visible{outline:3px solid #2a6fdb;outline-offset:3px}
+.art{height:190px;display:block}.art svg{width:100%;height:100%;display:block}
+.txt{padding:20px 22px 24px;display:flex;flex-direction:column;gap:8px;flex:1}
+h2{font:700 26px/1.1 Fredoka,sans-serif;margin:0}
+.meta{font-size:14px;font-weight:700;color:var(--mut)}
+.txt p{margin:0}
+.play{margin-top:auto;padding-top:10px;font-weight:700}
+.g1 .play{color:#d17a00}.g2 .play{color:#c0221b}
+footer{text-align:center;color:var(--mut);font-size:14px;padding:0 18px 40px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Good Friend Games</h1>
+  <p>Small educational games that run in your browser. No install, no sign-up. Each one teaches something real without getting in the way of playing.</p>
+</header>
+<main>
+  <a class="game g1" href="keep-the-lights-on/">
+    <span class="art" aria-hidden="true"><svg viewBox="0 0 440 190" preserveAspectRatio="xMidYMid slice">
+      <rect width="440" height="190" fill="#bfe3ff"/><rect y="140" width="440" height="50" fill="#8ccf6a"/>
+      <circle cx="380" cy="40" r="24" fill="#ffd23f"/>
+      <path d="M60 140V70h50v70z" fill="#e8e1d6"/><path d="M70 70q15-40 30 0z" fill="#fff" opacity=".9"/>
+      <path d="M230 140l14-90 14 90M236 100h16M233 120h22" stroke="#555" stroke-width="4" fill="none"/>
+      <path d="M85 80L244 52L360 95" stroke="#333" stroke-width="2.5" fill="none"/>
+      <rect x="330" y="95" width="60" height="45" fill="#f28f3b"/><path d="M325 95l35-26 35 26z" fill="#c4452b"/>
+      <rect x="342" y="106" width="14" height="14" fill="#ffe680"/><rect x="364" y="106" width="14" height="14" fill="#ffe680"/>
+      <path d="M150 30l-14 26h12l-8 22 22-30h-13l9-18z" fill="#ffd23f" stroke="#c98a00" stroke-width="2"/>
+    </svg></span>
+    <span class="txt">
+      <span class="meta">Grades 3–5 · English</span>
+      <h2>Keep the Lights On!</h2>
+      <p>You run the power grid for a cartoon town. Match the electricity you make to what the town needs, and reroute power around lines knocked out by squirrels, cows and UFOs.</p>
+      <span class="play">Play →</span>
+    </span>
+  </a>
+  <a class="game g2" href="atomgrad-student-years/">
+    <span class="art" aria-hidden="true"><svg viewBox="0 0 440 190" preserveAspectRatio="xMidYMid slice">
+      <rect width="440" height="190" fill="#c9d6dc"/><rect y="152" width="440" height="38" fill="#8f9a7a"/>
+      <rect x="100" y="70" width="240" height="82" fill="#c4baa5"/><rect x="185" y="30" width="70" height="122" fill="#c4baa5"/>
+      <path d="M200 30l20-22 20 22z" fill="#3a3f46"/>
+      <path d="M220 4l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z" fill="#e3a92b"/>
+      <rect x="192" y="40" width="56" height="10" fill="#c0221b"/>
+      <g fill="#6c87a3"><rect x="115" y="84" width="10" height="14"/><rect x="135" y="84" width="10" height="14"/><rect x="155" y="84" width="10" height="14"/><rect x="275" y="84" width="10" height="14"/><rect x="295" y="84" width="10" height="14"/><rect x="315" y="84" width="10" height="14"/><rect x="115" y="112" width="10" height="14"/><rect x="135" y="112" width="10" height="14"/><rect x="155" y="112" width="10" height="14"/><rect x="275" y="112" width="10" height="14"/><rect x="295" y="112" width="10" height="14"/><rect x="315" y="112" width="10" height="14"/></g>
+      <g fill="#f3f0e7"><rect x="196" y="96" width="7" height="56"/><rect x="211" y="96" width="7" height="56"/><rect x="226" y="96" width="7" height="56"/><rect x="241" y="96" width="7" height="56"/></g>
+      <circle cx="60" cy="130" r="30" fill="#4f6b4a"/><circle cx="385" cy="128" r="34" fill="#4f6b4a"/>
+    </svg></span>
+    <span class="txt">
+      <span class="meta">High school and up · English / Русский</span>
+      <h2>Atomgrad: Student Years</h2>
+      <p>Five years as a nuclear engineering student in Moscow, 1979–84. Pick a major, live through real events, make moral choices, pass oral exams, and see where the state assigns you after graduation.</p>
+      <span class="play">Play →</span>
+    </span>
+  </a>
+</main>
+<footer>Made with Claude · <a href="https://github.com/sashagutfraind/goodfriendgames" style="color:inherit">Source on GitHub</a></footer>
+</body>
+</html>

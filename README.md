@@ -23,7 +23,7 @@ Each event comes with a short real fact about how electric grids work.
 
 A bilingual (English / Russian) game for high school and up about five years as a nuclear engineering student in Moscow, 1979–1984:
 
-- Pick a background, a major (reactor physics, computing, radiation safety, engineering economics) and a starting year.
+- Pick a background, a major (reactor physics, computing, radiation safety, engineering economics, humanities) and a starting year.
 - Live through everyday Soviet student life and real news events of 1979–84, with side quests and moral choices.
 - Pass oral exams with real physics, computing, radiation-safety and planned-economy questions, each with an explanation.
 - Balance Knowledge, Standing (your Komsomol record) and Connections on a tight student budget, and graduate into a job assignment — or get expelled.

@@ -4,11 +4,11 @@ A time-travel study-abroad game: pick a university under authoritarian rule and 
 
 ## Destinations
 
-- **Atomgrad — Moscow, 1979–1984** (English / Русский): a Soviet nuclear institute. Majors: reactor physics, computing, radiation safety, engineering economics, humanities.
-- **Liberté — University of Paris, 1789–1794** (English / Français): the Revolution and the Terror. Majors: chemistry, mathematics & engineering, theology.
-- **Gleichschaltung — University of Göttingen, 1933–1938** (English / Deutsch): the Nazi takeover of a great university. Majors: physics, mathematics, law. Serious in tone.
+- **Atomgrad — Moscow, 1979–1984** a Soviet nuclear institute. Majors: reactor physics, computing, radiation safety, engineering economics, humanities.
+- **Liberté — University of Paris, 1789–1794** the Revolution and the Terror. Majors: chemistry, mathematics & engineering, theology.
+- **Gleichschaltung — University of Göttingen, 1933–1938** the Nazi takeover of a great university. Majors: physics, mathematics, law. Serious in tone.
 
-Each destination balances three things — knowledge, how the authorities see you, and connections — plus money. Exams use real, high-school-level questions with explanations; news events are historical; classmates and choices are invented. **Escape** returns to the destinations page; progress is saved in the browser. Exam questions don’t repeat until a destination’s whole question pool has been used. The destinations page itself is available in English, Russian, French and German.
+Each destination balances three things — knowledge, how the authorities see you, and connections — plus money. Exams use real, high-school-level questions with explanations; news events are historical; classmates and choices are invented. **Escape** returns to the destinations page; progress is saved in the browser. Exam questions don’t repeat until a destination’s whole question pool has been used. Everything is available in seven languages: English, Russian, French, German, Simplified Chinese, Spanish and Portuguese (choose from the menu in the top bar).
 
 ## Adding a destination
 

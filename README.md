@@ -30,3 +30,15 @@ A time-travel study-abroad game for high school and up: pick a university under 
 
 **Play:** open `study-abroad-in-time/index.html` in a browser. Progress is saved in that browser. (The old `atomgrad-student-years/` link redirects here.)
 
+### [Atomgrad: Shift One](atomgrad-shift-one/index.html)
+
+A satirical reactor control-room game for high school and up, in English and Russian (prototype, Chapter 1).
+
+- It is 1983 at a fictional Soviet nuclear plant. Move the control rods and coolant pumps to bring a graphite reactor to full power and hold the multiplication factor k at 1.
+- Keep up with grid dispatcher orders, a coolant pump trip and reactivity that drifts all shift.
+- Handle event cards drawn from Soviet industrial life: a broken valve, a Director who wants 105%, an inspector, a political lecture, 400 left boots instead of spare parts.
+- At the end, write your shift report. You can pad the numbers, but the reactor remembers what really happened.
+
+Each mechanic teaches real reactor physics: chain reactions, control rods, coolant, temperature feedback and reactivity drift.
+
+**Play:** open `atomgrad-shift-one/index.html` in a browser.

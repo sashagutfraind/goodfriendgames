@@ -23,7 +23,7 @@ Each event comes with a short real fact about how electric grids work.
 
 A time-travel study-abroad game for high school and up: pick a university under authoritarian rule and live through up to five academic years.
 
-- **Atomgrad — Moscow, 1979–84** (English / Russian), **Liberté — Paris, 1789–94**, and **Gleichschaltung — Göttingen, 1933–38**.
+- **Atomgrad — Moscow, 1979–84** (English / Russian), **Liberté — Paris, 1789–94** (English / French), and **Gleichschaltung — Göttingen, 1933–38** (English / German).
 - Pick a background and a major; live through real historical events, side quests and moral choices.
 - Pass oral exams with real questions and explanations, plus the regime's own political exam.
 - Balance knowledge, standing with the authorities and connections on a tight budget, and see where you end up.

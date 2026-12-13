@@ -74,6 +74,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-o
 .dial.bad{color:#ff6b5e;box-shadow:0 0 0 2px #ff6b5e}
 .alarms{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
 .al{flex:1 1 90px;text-align:center;font:700 12px/1 "PT Sans",sans-serif;padding:9px 4px;border-radius:6px;background:#3a2b26;color:#8a6f68;border:2px solid #00000040}
+.al small{display:block;font:400 11px/1.2 "PT Sans",sans-serif;margin-top:3px;opacity:.9}.al small:empty{display:none}
 .al.on{background:#e0473b;color:#fff;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{background:#7a1e16}}
 .meter{margin-top:12px}
@@ -84,6 +85,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-o
 .bar.st>div{background:#3f7d5d}
 .order{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--paper);color:#17201a;border-inline-start:6px solid #2f6fa8;font-size:15px}
 .order[hidden]{display:none}
+.order .tr{font-size:12px;color:#2f6fa8;margin-inline-start:6px}.order .tr:empty{display:none}
 .order b{font:700 12px "PT Sans",sans-serif;letter-spacing:.04em;color:#2f6fa8}
 .order .bar{height:10px;margin-top:6px}
 .order .bar>div{background:#2f6fa8}
@@ -101,9 +103,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-o
       <div class="dial"><b>ВРЕМЯ</b><small data-i="clock"></small><div class="num" id="gClock">08:00</div></div>
     </div>
     <div class="alarms">
-      <div class="al" id="alHot">ПЕРЕГРЕВ</div><div class="al" id="alPow">ПРЕВЫШЕНИЕ</div><div class="al" id="alFlow">РАСХОД</div>
+      <div class="al" id="alHot">ПЕРЕГРЕВ<small data-i="alHotT"></small></div><div class="al" id="alPow">ПРЕВЫШЕНИЕ<small data-i="alPowT"></small></div><div class="al" id="alFlow">РАСХОД<small data-i="alFlowT"></small></div>
     </div>
-    <div class="order" id="order" hidden><b>ДИСПЕТЧЕР</b> <span id="oTxt"></span><div class="bar ob"><div id="oBar"></div></div></div>
+    <div class="order" id="order" hidden><b>ДИСПЕТЧЕР</b><small class="tr" data-i="dispatcher"></small> <span id="oTxt"></span><div class="bar ob"><div id="oBar"></div></div></div>
     <div class="meter"><div class="row"><span data-i="quota"></span><span id="qTxt"></span></div><div class="bar"><div id="qBar"></div></div></div>
     <div class="meter"><div class="row"><span data-i="standing"></span><span id="sTxt"></span></div><div class="bar st"><div id="sBar"></div></div></div>
   </section>
@@ -134,6 +136,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);cursor:pointer}
 input[type=range]:disabled{opacity:.4;cursor:not-allowed}
 .az{display:flex;flex-direction:column;gap:8px}
 .az5{flex:none;height:130px;border-radius:50%/40%;border:6px solid #5b130d;background:radial-gradient(circle at 40% 35%,#ff7064,#c3261b 60%,#8a1a12);color:#fff;font:26px "Russo One",sans-serif;cursor:pointer;box-shadow:0 5px 0 #4a0f0a}
+.az5 small{display:block;font:700 13px "PT Sans",sans-serif;letter-spacing:.06em;color:#fff}.az5 small:empty{display:none}
 .az5:active{transform:translateY(3px);box-shadow:0 2px 0 #4a0f0a}
 .az small{font-size:12px;color:var(--muted);text-align:center;line-height:1.25}
 .restart{min-height:44px;border-radius:6px;border:2px solid var(--ink);background:var(--paper);color:#17201a;cursor:pointer;font-weight:700}
@@ -162,7 +165,7 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
       </div>
     </div>
     <div class="az">
-      <button class="az5" id="az5" type="button">АЗ-5</button>
+      <button class="az5" id="az5" type="button">АЗ-5<small data-i="scram"></small></button>
       <small data-i="az5"></small>
       <button class="restart" id="restart" type="button" hidden data-i="restart"></button>
     </div>
@@ -215,11 +218,11 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
 const L={
 en:{sub:"Lenin's Path Atomic Power Station No. 3 · Unit 1 · Shift 1 · 1983",pause:"Pause",resume:"Resume",other:"Русский",coreMap:"Core map",legLow:"Cool",legHigh:"Hot",legRod:"Control rod, dark share = inserted",instruments:"Instruments",
 power:"Thermal power",keff:"Multiplication factor",temp:"Coolant temperature",flow:"Coolant flow",grid:"Output to the grid",mw:"MW",clock:"Shift clock",quota:"The Plan",standing:"Standing",mwh:"MWh",
-rods:"control rods",pumps:"main coolant pumps",set:"set",act:"actual",az5:"Emergency protection: every rod drops into the core",restart:"Request restart",logbook:"Logbook",
+rods:"control rods",pumps:"main coolant pumps",set:"set",act:"actual",az5:"Emergency protection: every rod drops into the core",restart:"Request restart",logbook:"Logbook",alHotT:"Overheat",alPowT:"Over power",alFlowT:"Low flow",dispatcher:"Grid dispatcher",scram:"SCRAM",
 rodHelp:"Rods soak up neutrons. Pull them out for more power, push them in for less. Power keeps moving until k is back at 1, so nudge, then wait.",pullOut:"pull out · more power",pushIn:"push in · less power",rodsOut:"Rods out",coreWord:"core",
 trendUp:"Power rising · doubles every {s} s",trendFast:"Power rising FAST · doubles every {s} s",trendDown:"Power falling · halves every {s} s",trendSteady:"Steady · k = 1, power holds",trendLock:"Controls locked: you are at the lecture",
 tipDrift:"Stepanych: “It never stays put. Fuel burns, poisons build up, the water warms. Keep trimming with the rods.”",
-tipPumpTrip:"ГЦН-2 has tripped! Coolant flow drops for 20 seconds. Cut power before the core overheats.",tipPumpBack:"ГЦН-2 is back online. Flow restored.",
+tipPumpTrip:"Main coolant pump 2 (ГЦН-2) has tripped! Coolant flow drops for 20 seconds. Cut power before the core overheats.",tipPumpBack:"Pump 2 (ГЦН-2) is back online. Flow restored.",
 tipLock:"You leave the control room for the lecture. The reactor stays behind.",tipUnlock:"Back from the lecture. Check your gauges.",
 oNew:"Dispatcher: “Unit 1, {why}. Bring power to {p}% and hold it within 4% for {h} seconds.”",oTxt:"{why}: hold {p}% ±4% · held {h} of {need} s · {left} s left",oDone:"Dispatcher: “Thank you, Unit 1.” (Standing +5)",oFail:"Dispatcher: “Unit 1 ignored a grid order. This will be reported.” (Standing −5)",
 why1:"morning load is building",why2:"the factories are going home, evening dip",why3:"peak demand: the metro and three steelworks",why4:"night-shift handover",
@@ -270,7 +273,7 @@ again:"Play the shift again",meltF:"Unit 1 · Shift 1",meltT:"Fuel channel failu
 slogans:["Peaceful atom into every home!","The five-year plan in four years!","The gauge is always right.","Plan first. Pressure gauge second.","Glory to the workers of the peaceful atom!"]},
 ru:{sub:"АЭС № 3 «Путь Ленина» · Энергоблок 1 · Смена 1 · 1983",pause:"Пауза",resume:"Продолжить",other:"English",coreMap:"активной зоны",legLow:"Холодно",legHigh:"Горячо",legRod:"Стержень СУЗ, тёмная доля — введено",instruments:"блочного щита",
 power:"Тепловая мощность",keff:"Коэффициент размножения",temp:"Температура теплоносителя",flow:"Расход теплоносителя",grid:"Отдача в сеть",mw:"МВт",clock:"Часы смены",quota:"План",standing:"Репутация",mwh:"МВт·ч",
-rods:"стержни управления",pumps:"главные циркуляционные насосы",set:"задано",act:"факт",az5:"Аварийная защита: все стержни падают в активную зону",restart:"Запросить пуск",logbook:"оперативный",
+rods:"стержни управления",pumps:"главные циркуляционные насосы",set:"задано",act:"факт",az5:"Аварийная защита: все стержни падают в активную зону",restart:"Запросить пуск",logbook:"оперативный",alHotT:"",alPowT:"",alFlowT:"",dispatcher:"",scram:"",
 rodHelp:"Стержни поглощают нейтроны. Извлекаете — мощность растёт, вводите — падает. Мощность меняется, пока k не вернётся к 1, поэтому: шаг — и ждите.",pullOut:"извлечь · больше мощности",pushIn:"ввести · меньше мощности",rodsOut:"Извлечено",coreWord:"зона",
 trendUp:"Мощность растёт · удвоение за {s} с",trendFast:"Мощность растёт БЫСТРО · удвоение за {s} с",trendDown:"Мощность падает · вдвое за {s} с",trendSteady:"Стабильно · k = 1, мощность держится",trendLock:"Управление недоступно: вы на лекции",
 tipDrift:"Степаныч: «Он никогда не стоит на месте. Топливо выгорает, копятся яды, вода греется. Подправляй стержнями».",

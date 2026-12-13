@@ -19,13 +19,14 @@ Each event comes with a short real fact about how electric grids work.
 
 **Play:** open `keep-the-lights-on/index.html` in a browser. Progress (stars and best scores) is saved in that browser.
 
-### [Atomgrad: Student Years](atomgrad-student-years/index.html)
+### [Study Abroad in Time](study-abroad-in-time/index.html)
 
-A bilingual (English / Russian) game for high school and up about five years as a nuclear engineering student in Moscow, 1979–1984:
+A time-travel study-abroad game for high school and up: pick a university under authoritarian rule and live through up to five academic years.
 
-- Pick a background, a major (reactor physics, computing, radiation safety, engineering economics, humanities) and a starting year.
-- Live through everyday Soviet student life and real news events of 1979–84, with side quests and moral choices.
-- Pass oral exams with real physics, computing, radiation-safety and planned-economy questions, each with an explanation.
-- Balance Knowledge, Standing (your Komsomol record) and Connections on a tight student budget, and graduate into a job assignment — or get expelled.
+- **Atomgrad — Moscow, 1979–84** (English / Russian), **Liberté — Paris, 1789–94**, and **Gleichschaltung — Göttingen, 1933–38**.
+- Pick a background and a major; live through real historical events, side quests and moral choices.
+- Pass oral exams with real questions and explanations, plus the regime's own political exam.
+- Balance knowledge, standing with the authorities and connections on a tight budget, and see where you end up.
 
-**Play:** open `atomgrad-student-years/index.html` in a browser. Progress is saved in that browser.
+**Play:** open `study-abroad-in-time/index.html` in a browser. Progress is saved in that browser. (The old `atomgrad-student-years/` link redirects here.)
+

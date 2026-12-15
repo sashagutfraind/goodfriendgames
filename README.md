@@ -13,6 +13,8 @@ A magnetic alphabet board for ages 3–7, in English, Spanish, Russian, Hebrew a
 - **Alphabet:** drag each magnet letter into its slot along a winding groove, in alphabetical order. Letter names are spoken and shown. Hebrew always includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ; final letters (ך ם ן ף ץ) join on Medium and Hard. Hebrew and Arabic run right to left.
 - **Spell words:** hear a word, see its picture, and build it from letters. Hebrew words carry full niqqud; Arabic words appear joined once finished.
 - **Vowels · ניקוד (Hebrew):** name the picture aloud and drag in the missing vowel, using both short (ֹ ֻ ִ ֵ) and long (וֹ וּ ִי ֵי) spellings. No sound needed.
+- **389 picture words** (64 English, 74 Spanish, 82 Russian, 96 Hebrew, 73 Arabic), introduced from short to long, with each level starting on its own length band.
+- **Spaced repetition:** each word sits in a Leitner box (0–5). A clean first try moves it up; a mistake sends it back to box 0 and the word returns later in the same game. Words come back for review after 1, 2, 4, 8 and 16 games, reviews come before new words, and a game mixes up to 5 reviews with new words. Progress is saved per language and mode in the browser; the settings show words learned and can reset them.
 - Points, streak bonuses, sound effects and a closing tune. Settings sit behind a grown-up multiplication gate.
 
 **Play:** open `alphabet-maze/index.html` in a browser. Letter names use the device's built-in speech voices.

@@ -161,6 +161,7 @@ main{flex:1;position:relative}
     <div class="opt"><span>Game</span><div class="seg" id="mode"><button data-v="abc">Alphabet</button><button data-v="words">Spell words</button><button data-v="vowels" id="vbtn">Vowels · ניקוד</button></div><p class="hint" id="mhelp"></p></div>
     <div class="opt"><span>Language</span><div class="seg" id="lang"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="ru">Русский</button><button data-v="he" lang="he">עברית</button><button data-v="ar" lang="ar">العربية</button></div></div>
     <div class="opt"><span>Level</span><div class="seg" id="lvl"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button></div><p class="hint" id="lhelp"></p></div>
+    <div class="opt" id="srsbox"><span>Word progress</span><p class="hint" id="srs" style="margin:0 2px 8px"></p><button class="ib" id="srsreset">Reset word progress</button></div>
     <div class="opt"><span>Options</span><div class="btns"><button class="ib" id="snd" aria-pressed="true">Sound</button><button class="ib" id="case" aria-pressed="true">Capitals</button></div></div>
     <div class="btns"><button class="big" id="again">New game</button><button class="big alt" id="closeS">Done</button></div>
   </div>
@@ -180,38 +181,34 @@ const strip=t=>t.replace(/[֑-ׇ]/g,'');
 const W=(str)=>str.trim().split(/\s+/).map(x=>{const m=x.match(/^(\p{L}+)(.+)$/u);return{units:[...m[1]],emoji:m[2],say:m[1].toLowerCase()}});
 const HW=list=>list.map(([spec,emoji])=>{const units=heU(spec);return{units,emoji,say:units.join('')}});
 
+const HEW=[["אa ב.A א", "👨"], ["אi מ.A א", "👩"], ["ד.A ג", "🐟"], ["ס ו. ס", "🐴"], ["ב.a יi ת", "🏠"], ["כ.e לe ב", "🐶"], ["חA ת ו. ל", "🐱"], ["ת.a פ. ו. חa", "🍎"], ["שSe מe שS", "☀️"], ["יA רE חa", "🌙"], ["פ.e רa ח", "🌸"], ["עE ץ", "🌳"], ["סE פe ר", "📖"], ["ד.o ב", "🐻"], ["כ.a ד. ו. ר", "⚽"], ["ב.a ל. וo ן", "🎈"], ["יe לe ד", "👦"], ["פ.i י ל", "🐘"], ["חA לA ב", "🥛"], ["ג.A מA ל", "🐪"], ["ב.E י צA ה", "🥚"], ["ת.i י רA ס", "🌽"], ["ג.i י טA רA ה", "🎸"], ["כ.i ס.E א", "🪑"], ["אo זe ן", "👂"], ["ת.o ף", "🥁"], ["ת.u כ.i י", "🦜"], ["ת. ו. ת", "🍓"], ["ח ו. ט", "🧵"], ["שS וo ק וo לA ד", "🍫"], ["י וo נA ה", "🕊️"], ["מ וo נi י ת", "🚕"], ["כ. וo בa ע", "🧢"], ["ד.u ב.i י", "🧸"], ["סu כ.A רi י.A ה", "🍬"], ["ב. ו. ב.A ה", "🪆"], ["פ.A רA ה", "🐮"], ["כ.e בe שs", "🐑"], ["עE ז", "🐐"], ["ב.a ר: וA ז", "🦆"], ["צ: פa ר: ד.E עa", "🐸"], ["ד.: ב וo רA ה", "🐝"], ["נ: מA לA ה", "🐜"], ["אa ר: יE ה", "🦁"], ["שS ו. עA ל", "🦊"], ["יa נ: שS ו. ף", "🦉"], ["עa כ: ב.A ר", "🐭"], ["אa ר: נA ב", "🐰"], ["ק וo ף", "🐵"], ["נA חA שS", "🐍"], ["צA ב", "🐢"], ["פ.a ר: פ.a ר", "🦋"], ["ת.a ר: נ: ג וo ל", "🐔"], ["ז: אE ב", "🐺"], ["נA מE ר", "🐯"], ["צi פ. וo ר", "🐦"], ["ב.A נA נA ה", "🍌"], ["ת.a פ. ו. ז", "🍊"], ["לi י מ וo ן", "🍋"], ["לe חe ם", "🍞"], ["ע ו. גA ה", "🎂"], ["ג.: בi י נA ה", "🧀"], ["אa ג.A ס", "🍐"], ["ג.e זe ר", "🥕"], ["ד.: בa שS", "🍯"], ["אo רe ז", "🍚"], ["כ. וo כA ב", "⭐"], ["ג.e שSe ם", "🌧️"], ["שSe לe ג", "❄️"], ["יA ם", "🌊"], ["אE שS", "🔥"], ["עA לe ה", "🍁"], ["וe רe ד", "🌹"], ["ד.e לe ת", "🚪"], ["מi ט.A ה", "🛏️"], ["מ: כ וo נi י ת", "🚗"], ["א וo ט וo ב. ו. ס", "🚌"], ["רa כ.e בe ת", "🚂"], ["סi י רA ה", "⛵"], ["מA ט וo ס", "✈️"], ["מa פ: ת.E חa", "🔑"], ["שSA ע וo ן", "⏰"], ["מa ת.A נA ה", "🎁"], ["ג.e רe ב", "🧦"], ["נa עa ל", "👟"], ["מi ט: רi י.A ה", "☂️"], ["עi פ.A ר וo ן", "✏️"], ["יA ד", "✋"], ["עa יi ן", "👁️"], ["אa ף", "👃"], ["רe גe ל", "🦶"], ["שSE ן", "🦷"], ["יa ל: ד.A ה", "👧"], ["ת.i י נ וo ק", "👶"], ["ע ו. גi י.A ה", "🍪"], ["ג.: לi י דA ה", "🍦"]];
 const LANGS={
  en:{tts:'en',cased:true,
   letters:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
   names:'ay,bee,see,dee,ee,ef,jee,aitch,eye,jay,kay,el,em,en,oh,pee,cue,ar,ess,tee,you,vee,double you,ex,why,zee'.split(','),
   praise:['Great job!','Well done!','Super!','You did it!'],finish:'You finished the alphabet!',
-  words:W('CAT🐱 DOG🐶 SUN☀️ HAT🎩 BUS🚌 PIG🐷 CUP☕ BED🛏️ FOX🦊 BEE🐝 FISH🐟 DUCK🦆 FROG🐸 STAR⭐ CAKE🎂 MOON🌙 TREE🌳 BOOK📖')},
+  words:W('CAT🐱 DOG🐶 FISH🐟 BIRD🐦 COW🐮 PIG🐷 HORSE🐴 SHEEP🐑 GOAT🐐 DUCK🦆 FROG🐸 BEE🐝 ANT🐜 BEAR🐻 LION🦁 FOX🦊 OWL🦉 MOUSE🐭 SNAKE🐍 HEN🐔 WOLF🐺 ZEBRA🦓 APPLE🍎 PEAR🍐 GRAPES🍇 LEMON🍋 EGG🥚 MILK🥛 BREAD🍞 CAKE🎂 CORN🌽 CHEESE🧀 PIE🥧 SUN☀️ MOON🌙 STAR⭐ TREE🌳 ROSE🌹 RAIN🌧️ SNOW❄️ FIRE🔥 LEAF🍁 DOOR🚪 BED🛏️ CUP☕ HAT🎩 BALL⚽ BOOK📖 CAR🚗 BUS🚌 BOAT⛵ KEY🔑 BELL🔔 BOX📦 KITE🪁 DRUM🥁 SOCK🧦 PEN🖊️ HAND✋ EYE👁️ EAR👂 NOSE👃 BOY👦 BABY👶')},
  es:{tts:'es',cased:true,
   letters:[...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'],
   names:'a,be,ce,de,e,efe,ge,hache,i,jota,ka,ele,eme,ene,eñe,o,pe,cu,erre,ese,te,u,uve,uve doble,equis,ye,zeta'.split(','),
   praise:['¡Muy bien!','¡Excelente!','¡Bravo!','¡Lo lograste!'],finish:'¡Terminaste el abecedario!',
-  words:W('SOL☀️ PAN🍞 OSO🐻 PEZ🐟 UVA🍇 LUNA🌙 GATO🐱 CASA🏠 PATO🦆 VACA🐮 MANO✋ PIÑA🍍 FLOR🌸 PERRO🐶 NIÑO👦 RANA🐸 TREN🚂 MESA🪑')},
+  words:W('GATO🐱 PERRO🐶 PEZ🐟 AVE🐦 VACA🐮 CERDO🐷 CABALLO🐴 OVEJA🐑 CABRA🐐 PATO🦆 RANA🐸 ABEJA🐝 OSO🐻 MONO🐵 ZORRO🦊 LOBO🐺 TIGRE🐯 CEBRA🦓 GALLINA🐔 TORTUGA🐢 UVA🍇 PERA🍐 PAN🍞 HUEVO🥚 LECHE🥛 TORTA🎂 QUESO🧀 ARROZ🍚 MIEL🍯 NARANJA🍊 MANZANA🍎 BANANA🍌 PIÑA🍍 FRESA🍓 SOPA🍲 JUGO🧃 SOL☀️ LUNA🌙 ESTRELLA⭐ FLOR🌸 ROSA🌹 LLUVIA🌧️ NIEVE❄️ MAR🌊 FUEGO🔥 HOJA🍁 NUBE☁️ CASA🏠 PUERTA🚪 CAMA🛏️ TAZA☕ PELOTA⚽ LIBRO📖 AUTO🚗 TREN🚂 BARCO⛵ LLAVE🔑 CAJA📦 TAMBOR🥁 RELOJ⏰ REGALO🎁 GLOBO🎈 SILLA🪑 ZAPATO👟 GORRO🧢 VELA🕯️ MANO✋ OJO👁️ OREJA👂 NARIZ👃 PIE🦶 BOCA👄 NIÑO👦 NIÑA👧')},
  ru:{tts:'ru',cased:true,
   letters:[...'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'],
   names:'а,бэ,вэ,гэ,дэ,е,ё,жэ,зэ,и,и краткое,ка,эль,эм,эн,о,пэ,эр,эс,тэ,у,эф,ха,цэ,че,ша,ща,твёрдый знак,ы,мягкий знак,э,ю,я'.split(','),
   praise:['Молодец!','Отлично!','Ура!','Здорово!'],finish:'Ты собрал весь алфавит!',
-  words:W('КОТ🐱 ДОМ🏠 СОК🧃 ЛЕС🌲 НОС👃 ЖУК🪲 СЫР🧀 ЗУБ🦷 МЯЧ⚽ ШАР🎈 ЁЖ🦔 РЫБА🐟 ЛУНА🌙 СЛОН🐘 ЛИСА🦊 УТКА🦆 ЗОНТ☂️ ЧАЙ🍵')},
+  words:W('КОТ🐱 СОБАКА🐶 РЫБА🐟 ПТИЦА🐦 КОРОВА🐮 СВИНЬЯ🐷 КОНЬ🐴 ОВЦА🐑 КОЗА🐐 УТКА🦆 ЛЯГУШКА🐸 ПЧЕЛА🐝 МЕДВЕДЬ🐻 ЛЕВ🦁 ЛИСА🦊 СОВА🦉 МЫШЬ🐭 ЗАЯЦ🐰 СЛОН🐘 ЗМЕЯ🐍 ВОЛК🐺 ТИГР🐯 ЁЖ🦔 ЖУК🪲 КУРИЦА🐔 ЯБЛОКО🍎 ГРУША🍐 ЛИМОН🍋 ЯЙЦО🥚 МОЛОКО🥛 ХЛЕБ🍞 ТОРТ🎂 СЫР🧀 МЁД🍯 СУП🍲 СОК🧃 ЧАЙ🍵 ВИШНЯ🍒 БАНАН🍌 АРБУЗ🍉 СОЛНЦЕ☀️ ЛУНА🌙 ЗВЕЗДА⭐ ДЕРЕВО🌳 ЛЕС🌲 ЦВЕТОК🌸 РОЗА🌹 ДОЖДЬ🌧️ СНЕГ❄️ МОРЕ🌊 ОГОНЬ🔥 ЛИСТ🍁 ДОМ🏠 ДВЕРЬ🚪 КРОВАТЬ🛏️ ЧАШКА☕ МЯЧ⚽ КНИГА📖 МАШИНА🚗 АВТОБУС🚌 ПОЕЗД🚂 ЛОДКА⛵ САМОЛЁТ✈️ КЛЮЧ🔑 ЧАСЫ⏰ ПОДАРОК🎁 ШАР🎈 ЗОНТ☂️ СТУЛ🪑 НОСОК🧦 ШАПКА🧢 БАРАБАН🥁 РУКА✋ ГЛАЗ👁️ УХО👂 НОС👃 НОГА🦶 ЗУБ🦷 РОТ👄 МАМА👩 ПАПА👨 МАЛЬЧИК👦')},
  he:{tts:'he',cased:false,
   letters:[...'אבגדהוזחטיכלמנסעפצקרשת'],
   names:["אA לe ף", "ב.E י ת", "ג.i י מe ל", "ד.A לe ת", "הE א", "וA ו", "זa יi ן", "חE י ת", "טE י ת", "י וo ד", "כ.a ף", "לA מe ד", "מE ם", "נ ו. ן", "סA מe ך:", "עa יi ן", "פ.E א", "צA דi י", "ק וo ף", "רE י שS", "שSi י ן", "ת.A ו"].map(hn),
   full:[["א", "אA לe ף"], ["ב.", "ב.E י ת"], ["ב", "וE י ת"], ["ג", "ג.i י מe ל"], ["ד", "ד.A לe ת"], ["ה", "הE א"], ["ו", "וA ו"], ["ז", "זa יi ן"], ["ח", "חE י ת"], ["ט", "טE י ת"], ["י", "י וo ד"], ["כ.", "כ.a ף"], ["כ", "כA ף"], ["ך", "כA ף _ ס וo פi י ת"], ["ל", "לA מe ד"], ["מ", "מE ם"], ["ם", "מE ם _ ס וo פi י ת"], ["נ", "נ ו. ן"], ["ן", "נ ו. ן _ ס וo פi י ת"], ["ס", "סA מe ך:"], ["ע", "עa יi ן"], ["פ.", "פ.E א"], ["פ", "פE א"], ["ף", "פE א _ ס וo פi י ת"], ["צ", "צA דi י"], ["ץ", "צA דi י _ ס וo פi י ת"], ["ק", "ק וo ף"], ["ר", "רE י שS"], ["שS", "שSi י ן"], ["שs", "שsi י ן"], ["ת", "ת.A ו"]].map(([c,n])=>[c,hn(n)]),
   praise:['כל הכבוד!','מצוין!','יופי!','איזה יופי!'],finish:'סיימת את האלף־בית!',
-  words:HW([['אa ב.A א','👨'],['אi מ.A א','👩'],['ד.A ג','🐟'],['ס ו. ס','🐴'],['ב.a יi ת','🏠'],['כ.e לe ב','🐶'],['חA ת ו. ל','🐱'],['ת.a פ. ו. חa','🍎'],['שSe מe שS','☀️'],['יA רE חa','🌙'],['פ.e רa ח','🌸'],['עE ץ','🌳'],['סE פe ר','📖'],['ד.o ב','🐻'],['כ.a ד. ו. ר','⚽'],['ב.a ל. וo ן','🎈'],['יe לe ד','👦'],['פ.i י ל','🐘'],['חA לA ב','🥛']])}
+  words:HW(HEW)}
 };
 /* ---------- Hebrew sounds & vowels ---------- */
 const VOW=[{k:'A',m:'\u05B8',name:hn('קA מA ץ'),snd:'a'},{k:'E',m:'\u05B5',name:hn('צE יE ר י'),snd:'e'},{k:'i',m:'\u05B4',name:hn('חi יi ר י ק _ חA סE ר'),snd:'i'},{k:'o',m:'\u05B9',name:hn('ח וo לA ם _ חA סE ר'),snd:'o'},{k:'u',m:'\u05BB',name:hn('קu ב. ו. ץ'),snd:'u'},{k:'a',m:'\u05B7',name:hn('פ.a ת.A ח'),snd:'a'},{k:'e',m:'\u05B6',name:hn('סe ג. וo ל'),snd:'e'},{k:':',m:'\u05B0',name:hn('שS: וA א'),snd:'ə'}];
 const VLONG=[{k:'I',m:'\u05B4',mat:'י',name:hn('חi יi ר י ק _ מA לE א'),snd:'i'},{k:'Y',m:'\u05B5',mat:'י',name:hn('צE יE ר י _ מA לE א'),snd:'e'},{k:'O',m:'',mat:hn('וo'),name:hn('ח וo לA ם _ מA לE א'),snd:'o'},{k:'U',m:'',mat:hn('ו.'),name:hn('שS ו. ר ו. ק'),snd:'u'}];
 const VM=Object.fromEntries(VOW.concat(VLONG).map(v=>[v.k,v])),VK=Object.fromEntries(VOW.map(v=>[v.m,v.k]));
-const VW=[['ת.a פ. ו. חa','🍎'],['ב.a יi ת','🏠'],['כ.a ד. ו. ר','⚽'],['חA ת ו. ל','🐱'],['יA רE חa','🌙'],['ד.A ג','🐟'],['ג.a מ.A ל','🐪'],['ב.a ל. וo ן','🎈'],
- ['כ.e לe ב','🐶'],['שSe מe שS','☀️'],['פ.e רa ח','🌸'],['יe לe ד','👦'],['סE פe ר','📖'],['עE ץ','🌳'],['ב.E י צA ה','🥚'],
- ['פ.i י ל','🐘'],['ת.i י רA ס','🌽'],['ג.i י טA רA ה','🎸'],['כ.i ס.E א','🪑'],
- ['ד.o ב','🐻'],['אo זe ן','👂'],['ת.o ף','🥁'],
- ['ת.u כ.i י','🦜'],['ס ו. ס','🐴'],['ב. ו. ב.A ה','🪆'],['ת. ו. ת','🍓'],['ח ו. ט','🧵'],['שS וo ק וo לA ד','🍫'],['י וo נA ה','🕊️'],['מ וo נi י ת','🚕'],['כ. וo בa ע','🧢'],['ד.u ב.i י','🧸'],['סu כ.A רi י.A ה','🍬']];
 const REPS={a:['A','a'],e:['E','e','Y'],i:['i','I'],o:['o','O'],u:['u','U']},ALT={i:'I',I:'i',o:'O',O:'o',u:'U',U:'u',E:'Y',Y:'E'};
 const bare=u=>u.length===1;
 function vAt(us,i){ // vowel spelled at consonant i: {k, mi (mater index or -1)}
@@ -225,8 +222,6 @@ function vAt(us,i){ // vowel spelled at consonant i: {k, mi (mater index or -1)}
   if(p.vk&&p.vk!==':')return{k:p.vk,mi:-1};
   return null}
 const vCand=us=>us.map((u,i)=>i).filter(i=>vAt(us,i));
-function vowelWords(n){const g={};HW(VW).forEach(w=>{const k=vAt(w.units,vCand(w.units)[0]).k;(g[k]=g[k]||[]).push(w)});
-  const lists=shuffle(Object.values(g)).map(shuffle),out=[];let i=0;while(out.length<n&&lists.some(l=>l.length)){const l=lists[i++%lists.length];if(l.length)out.push(l.pop())}return out}
 function heP(u){
   const L=u[0],dag=u.includes('\u05BC'),sin=u.includes('\u05C2');
   let vk=null;for(const ch of u){if(VK[ch]){vk=VK[ch];break}}
@@ -256,7 +251,7 @@ LANGS.ar={tts:'ar',cased:false,
   letters:[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'],
   names:['أaلiف','بaاء','تaاء','ثaاء','جiيم','حaاء','خaاء','دaال','ذaال','رaاء','زaاي','سiين','شiين','صaاد','ضaاد','طaاء','ظaاء','عaيoن','غaيoن','فaاء','قaاف','كaاف','لaام','مiيم','نuون','هaاء','وaاو','يaاء'].map(av),
   praise:['أحسنت!','ممتاز!','رائع!','أحسنت يا بطل!'],finish:'أكملت كل الحروف!',
-  words:[['قiطw','🐱'],['كaلoب','🐶'],['بaيoت','🏠'],['شaمoس','☀️'],['قaمaر','🌙'],['سaمaك','🐟'],['فiيل','🐘'],['بaاب','🚪'],['وaلaد','👦'],['بiنoت','👧'],['حaلiيب','🥛'],['خuبoز','🍞'],['مaوoز','🍌'],['يaد','✋'],['نaجoم','⭐'],['جaمaل','🐪'],['دiيك','🐓'],['دuبw','🐻']].map(([sp,emoji])=>({units:[...sp].filter(c=>!AMK[c]),emoji,say:av(sp)}))};
+  words:[["قiطw", "🐱"], ["كaلoب", "🐶"], ["سaمaك", "🐟"], ["طaيoر", "🐦"], ["حiصaان", "🐴"], ["خaرuوف", "🐑"], ["دiيك", "🐓"], ["ضiفoدaع", "🐸"], ["نaحoل", "🐝"], ["نaمoل", "🐜"], ["دuبw", "🐻"], ["ثaعoلaب", "🦊"], ["بuوم", "🦉"], ["قiرoد", "🐵"], ["فiيل", "🐘"], ["جaمaل", "🐪"], ["ثuعoبaان", "🐍"], ["نaمiر", "🐯"], ["تuفwaاح", "🍎"], ["مaوoز", "🍌"], ["عiنaب", "🍇"], ["بuرoتuقaال", "🍊"], ["لaيoمuون", "🍋"], ["بaيoض", "🥚"], ["حaلiيب", "🥛"], ["خuبoز", "🍞"], ["كaعoك", "🍪"], ["جuبoن", "🧀"], ["جaزaر", "🥕"], ["عaسaل", "🍯"], ["رuزw", "🍚"], ["شaاي", "🍵"], ["كaرaز", "🍒"], ["تuوت", "🍓"], ["بaطwiيخ", "🍉"], ["تaمoر", "🌴"], ["شaمoس", "☀️"], ["قaمaر", "🌙"], ["نaجoم", "⭐"], ["شaجaر", "🌳"], ["وaرoد", "🌹"], ["زaهoر", "🌸"], ["مaطaر", "🌧️"], ["ثaلoج", "❄️"], ["بaحoر", "🌊"], ["نaار", "🔥"], ["جaبaل", "⛰️"], ["غaيoم", "☁️"], ["بaيoت", "🏠"], ["بaاب", "🚪"], ["سaرiير", "🛏️"], ["كuوب", "☕"], ["كiتaاب", "📖"], ["بaاص", "🚌"], ["قiطaار", "🚂"], ["قaارiب", "⛵"], ["مiفoتaاح", "🔑"], ["بaالuون", "🎈"], ["كuرoسiيw", "🪑"], ["قaلaم", "✏️"], ["طaبoل", "🥁"], ["جaرaس", "🔔"], ["صuنoدuوق", "📦"], ["يaد", "✋"], ["عaيoن", "👁️"], ["فaم", "👄"], ["رiجoل", "🦶"], ["سiنw", "🦷"], ["وaلaد", "👦"], ["بiنoت", "👧"], ["بaابaا", "👨"], ["مaامaا", "👩"], ["طiفoل", "👶"]].map(([sp,emoji])=>({units:[...sp].filter(c=>!AMK[c]),emoji,say:av(sp)}))};
 const COLORS=['#e63946','#f77f00','#f4b400','#2a9d8f','#277da1','#8e44ad','#e5568f','#43aa8b','#3a86ff','#d35400'];
 
 /* ---------- settings ---------- */
@@ -317,8 +312,40 @@ function checkVoice(){
 }
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)}
 
+/* ---------- spaced repetition (Leitner boxes) ----------
+   Each word has a box 0-5. A clean first try moves it up a box; any mistake sends it back to box 0.
+   Box b comes back for review after IV[b] games. Each game: due reviews first (weakest first),
+   then new words from short to long; a missed word is revisited again later in the same game. */
+const IV=[0,1,2,4,8,16];
+let SRS={};try{SRS=JSON.parse(localStorage.getItem('alphabetMazeSRS')||'{}')}catch(e){}
+const saveSRS=()=>{try{localStorage.setItem('alphabetMazeSRS',JSON.stringify(SRS))}catch(e){}};
+const wkey=w=>w.units.join('');
+const bucket=()=>{const k=S.lang+'|'+S.mode;return SRS[k]||(SRS[k]={gc:0,w:{}})};
+function pool(){
+  const all=Lg().words.map((w,i)=>({w,i})).sort((a,b)=>a.w.units.length-b.w.units.length||a.i-b.i).map(x=>x.w);
+  const P=all.slice(0,Math.ceil(all.length*[.4,.75,1][S.level]));
+  P.band=new Set(all.slice(Math.floor(all.length*[0,.4,.75][S.level]),P.length)); // this level's own words come first
+  return P;
+}
+function pickWords(){
+  const B=bucket();B.gc++;const P=pool(),st=w=>B.w[wkey(w)];
+  const due=P.filter(w=>st(w)&&st(w).d<=B.gc).sort((a,b)=>st(a).b-st(b).b||st(a).d-st(b).d).slice(0,5);
+  const unseen=P.filter(w=>!st(w)&&P.band.has(w)).concat(P.filter(w=>!st(w)&&!P.band.has(w)));
+  const fresh=shuffle(unseen.slice(0,12)).slice(0,8-due.length);
+  let out=due.concat(fresh);
+  if(out.length<8)out=out.concat(P.filter(w=>!out.includes(w)).sort((a,b)=>st(a).b-st(b).b||st(a).d-st(b).d).slice(0,8-out.length));
+  G.newN=fresh.length;G.revN=out.length-fresh.length;G.retried=new Set();saveSRS();
+  return shuffle(out);
+}
+function record(w,clean){
+  const B=bucket(),k=wkey(w);if(G.retried.has(k))return; // the in-game retry is extra practice only
+  const r=B.w[k]||{b:0,d:0,n:0};r.n++;r.b=clean?Math.min(r.b+1,5):0;r.d=B.gc+IV[r.b];B.w[k]=r;saveSRS();
+  if(!clean){G.retried.add(k);G.words.splice(Math.min(G.wi+3,G.words.length),0,w)}
+}
+function srsStats(){const B=bucket(),P=Lg().words;let seen=0,learned=0;for(const w of P){const r=B.w[wkey(w)];if(r){seen++;if(r.b>=3)learned++}}return{seen,learned,total:P.length}}
+
 /* ---------- game state ---------- */
-const G={slots:[],tiles:[],bag:[],tray:[],s:60,ts:52,mistakes:0,streak:0,words:[],wi:0,lock:false,drag:null,roundPts:0,wordFails:0};
+const G={slots:[],tiles:[],bag:[],tray:[],s:60,ts:52,mistakes:0,streak:0,words:[],wi:0,lock:false,drag:null,roundPts:0,wordFails:0,retried:new Set(),newN:0,revN:0};
 let score=0;
 
 function addPoints(n,x,y){
@@ -365,7 +392,7 @@ function newGame(){
     G.bag=shuffle(items.map((it,i)=>({ch:it.ch,c:COLORS[i%COLORS.length]})));
     layout();fillTray(true);
   }else{
-    if(S.mode==='vowels'){G.words=vowelWords(8);G.wi=0;startVowels()}else{G.words=shuffle(Lg().words).slice(0,8);G.wi=0;startWord()}
+    G.words=pickWords();G.wi=0;if(S.mode==='vowels')startVowels();else startWord()
   }
 }
 function startVowels(){
@@ -531,7 +558,7 @@ function done(){
   G.lock=true;
   if(S.mode==='vowels'){
     SFX.word();confetti(40);addPoints(G.wordFails===0?20:5,stage.clientWidth/2,G.slots[0].y);
-    G.wi++;
+    record(G.words[G.wi],G.wordFails===0);G.wi++;
     setTimeout(()=>{if(G.wi>=G.words.length)finish();else startVowels()},2300);
   }else if(S.mode==='words'){
     const w=G.words[G.wi];SFX.word();confetti(40);
@@ -540,7 +567,7 @@ function done(){
     const bonus=G.wordFails===0?20:5;addPoints(bonus,stage.clientWidth/2,G.slots[0].y);
     pic.firstChild.textContent=w.emoji;
     say(w.say+'. '+Lg().praise[Math.random()*Lg().praise.length|0],250);
-    G.wi++;
+    record(w,G.wordFails===0);G.wi++;
     setTimeout(()=>{if(G.wi>=G.words.length)finish();else startWord()},2300);
   }else finish();
 }
@@ -552,7 +579,7 @@ function finish(){
   if(score>S.best){S.best=score;save()}
   $('#stars').innerHTML=[0,1,2].map(i=>`<span class="${i<stars?'':'off'}">★</span>`).join('');
   $('#winT').textContent={abc:'Board complete!',words:'All words spelled!',vowels:'All vowels placed!'}[S.mode];
-  $('#winP').textContent=`+${G.roundPts} points this round (including a ${bonus}-point star bonus). Total ${score}. Best ${S.best}.`;
+  $('#winP').textContent=`+${G.roundPts} points this round (including a ${bonus}-point star bonus). Total ${score}. Best ${S.best}.`+(S.mode==='abc'?'':(()=>{const t=srsStats();return ` ${G.newN} new words, ${G.revN} reviewed. Learned ${t.learned} of ${t.total}.`})());
     setTimeout(()=>{$('#win').hidden=false},700);
   say(S.mode==='abc'?Lg().finish:Lg().praise[3],Math.max(800,len*1000));
 }
@@ -581,10 +608,13 @@ function syncUI(){
   document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.lang));
   $('#vbtn').style.display=S.lang==='he'?'':'none';
   $('#case').style.display=Lg().cased?'':'none';
+  $('#srsbox').style.display=S.mode==='abc'?'none':'';
+  if(S.mode!=='abc'){const t=srsStats();$('#srs').textContent=`${t.learned} of ${t.total} words learned (got right on 3 visits in a row), ${t.seen} seen so far. New words start short and get longer; missed words come back later in the same game and in the next one; words the child knows come back less and less often (after 1, 2, 4, 8 and 16 games).`}
+  $('#srsreset').textContent='Reset word progress';delete $('#srsreset').dataset.armed;
   $('#snd').setAttribute('aria-pressed',S.sound);$('#snd').textContent=S.sound?'Sound on':'Sound off';
   $('#case').textContent=S.upper?'Capitals':'Small letters';
   $('#mhelp').textContent={abc:'Drag each letter into its place along the maze. Tap a letter to hear its name.',words:'The game says a word and shows a picture; the child builds it from letters.',vowels:'The child names the picture out loud, then drags in the missing vowel. Words use both short spellings (ֹ ֻ ִ ֵ) and long spellings with a letter (וֹ וּ ִי ֵי). No sound is needed.'}[S.mode];
-  $('#lhelp').textContent={abc:S.lang==='he'?['Faint letters. Includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ.','Some faint letters. Adds the final letters ך ם ן ף ץ.','Only the first slot marked. Pairs and final letters.']:['Every slot shows a faint letter.','Some slots show a faint letter.','Only the first slot is marked.'],words:['Faint letters, 1 extra tile.','No faint letters, 2 extra tiles.','No picture: listen only, 4 extra tiles.'],vowels:['Faint vowel shown, 2 choices.','First letter, 3 choices.','Any letter, 5 choices, including the other spelling of the same sound (e.g. ֻ vs וּ).']}[S.mode][S.level];
+  $('#lhelp').textContent={abc:S.lang==='he'?['Faint letters. Includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ.','Some faint letters. Adds the final letters ך ם ן ף ץ.','Only the first slot marked. Pairs and final letters.']:['Every slot shows a faint letter.','Some slots show a faint letter.','Only the first slot is marked.'],words:['Shortest words. Faint letters, 1 extra tile.','Adds 4–5 letter words. No faint letters, 2 extra tiles.','Longest words. No picture: listen only, 4 extra tiles.'],vowels:['Faint vowel shown, 2 choices.','First letter, 3 choices.','Any letter, 5 choices, including the other spelling of the same sound (e.g. ֻ vs וּ).']}[S.mode][S.level];
 }
 function seg(id,key,num){document.querySelectorAll(id+' button').forEach(b=>b.addEventListener('click',()=>{const v=num?+b.dataset.v:b.dataset.v;if(S[key]===v)return;S[key]=v;if(S.lang!=='he'&&S.mode==='vowels')S.mode='abc';save();syncUI();newGame();if(key==='lang')setTimeout(checkVoice,300)}))}
 seg('#mode','mode');seg('#lvl','level',true);seg('#lang','lang');
@@ -592,6 +622,8 @@ $('#case').addEventListener('click',()=>{S.upper=!S.upper;save();syncUI();G.tile
 $('#snd').addEventListener('click',()=>{S.sound=!S.sound;save();syncUI();if(!S.sound)try{speechSynthesis.cancel()}catch(e){}});
 $('#again').addEventListener('click',()=>{$('#settings').hidden=true;newGame()});
 $('#closeS').addEventListener('click',()=>{$('#settings').hidden=true});
+$('#srsreset').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to erase progress for this language and game';return}
+  delete SRS[S.lang+'|'+S.mode];saveSRS();syncUI();newGame()});
 /* grown-up gate */
 let gAns=0,gIn='';
 function gateQ(){const a=6+(Math.random()*4|0),b=6+(Math.random()*4|0);gAns=a*b;gIn='';$('#gq').textContent=a+' × '+b;$('#ga').textContent=''}
@@ -599,7 +631,7 @@ $('#pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>
 $('#pad').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;
   if(k==='⌫')gIn=gIn.slice(0,-1);else if(k==='OK'){if(+gIn===gAns){$('#gate').hidden=true;$('#settings').hidden=false;return}const a=$('#ga');a.classList.remove('bad');void a.offsetWidth;a.classList.add('bad');setTimeout(gateQ,400);return}else if(gIn.length<3)gIn+=k;
   $('#ga').textContent=gIn});
-$('#gear').addEventListener('click',()=>{gateQ();$('#gate').hidden=false});
+$('#gear').addEventListener('click',()=>{gateQ();syncUI();$('#gate').hidden=false});
 $('#gx').addEventListener('click',()=>{$('#gate').hidden=true});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());

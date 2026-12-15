@@ -10,10 +10,10 @@ Small educational games. Each game lives in its own folder as a single HTML file
 
 A magnetic alphabet board for ages 3–7, in English, Spanish, Russian, Hebrew and Arabic.
 
-- **Alphabet:** drag each magnet letter into its slot along a winding groove, in alphabetical order. Letter names are spoken and shown. Hebrew always includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ; final letters (ך ם ן ף ץ) join on Medium and Hard. Hebrew and Arabic run right to left.
+- **Alphabet:** drag each magnet letter into its slot along a winding groove, in alphabetical order. Letter names are spoken and shown in every mode; in Hebrew spelling a tile reads its letter and vowel (e.g. תַּ: “tav, patach”). Hebrew always includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ; final letters (ך ם ן ף ץ) join on Medium and Hard. Hebrew and Arabic run right to left.
 - **Spell words:** hear a word, see its picture, and build it from letters. Hebrew words carry full niqqud; Arabic words appear joined once finished.
 - **Vowels · ניקוד (Hebrew):** name the picture aloud and drag in the missing vowel, using both short (ֹ ֻ ִ ֵ) and long (וֹ וּ ִי ֵי) spellings. No sound needed.
-- **389 picture words** (64 English, 74 Spanish, 82 Russian, 96 Hebrew, 73 Arabic), introduced from short to long, with each level starting on its own length band.
+- **About 330 picture words per language** (340 English, 332 Spanish, 337 Russian, 331 Hebrew, 314 Arabic), built from one shared list of picture concepts in `alphabet-maze/words.tsv` (animals, nature, food, home, transport, body and people, places, colors, numbers). New words go from short to long, and each level starts on its own length band.
 - **Spaced repetition:** each word sits in a Leitner box (0–5). A clean first try moves it up; a mistake sends it back to box 0 and the word returns later in the same game. Words come back for review after 1, 2, 4, 8 and 16 games, reviews come before new words, and a game mixes up to 5 reviews with new words. Progress is saved per language and mode in the browser; the settings show words learned and can reset them.
 - Points, streak bonuses, sound effects and a closing tune. Settings sit behind a grown-up multiplication gate.
 

@@ -15,6 +15,7 @@ A magnetic alphabet board for ages 3–7, in English, Spanish, Russian, Hebrew a
 - **Vowels · ניקוד (Hebrew):** name the picture aloud and drag in the missing vowel, using both short (ֹ ֻ ִ ֵ) and long (וֹ וּ ִי ֵי) spellings. No sound needed.
 - **About 330 picture words per language** (340 English, 332 Spanish, 337 Russian, 331 Hebrew, 314 Arabic), built from one shared list of picture concepts in `alphabet-maze/words.tsv` (animals, nature, food, home, transport, body and people, places, colors, numbers). New words go from short to long, and each level starts on its own length band.
 - **Spaced repetition:** each word sits in a Leitner box (0–5). A clean first try moves it up; a mistake sends it back to box 0 and the word returns later in the same game. Words come back for review after 1, 2, 4, 8 and 16 games, reviews come before new words, and a game mixes up to 5 reviews with new words. Progress is saved per language and mode in the browser; the settings show words learned and can reset them.
+- **Named saves:** tap Save and type a name. Each player keeps their own settings, points and word progress, which keep saving automatically after every word. The start screen lists saved players ("Who is playing?"); grown-ups can delete players in settings. Saves stay in that browser on that device.
 - Points, streak bonuses, sound effects and a closing tune. Settings sit behind a grown-up multiplication gate.
 
 **Play:** open `alphabet-maze/index.html` in a browser. Letter names use the device's built-in speech voices.

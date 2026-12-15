@@ -25,10 +25,13 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
 .ib{background:rgba(255,255,255,.12)}
 .ib[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
-#hud{position:absolute;top:8px;left:12px;right:12px;height:40px;display:flex;align-items:center;justify-content:space-between}
+#hud{position:absolute;top:8px;left:12px;right:12px;height:40px;display:flex;align-items:center}
 #score{background:var(--acc);color:var(--accInk);border-radius:999px;padding:0 14px;height:38px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
 #score.bump{animation:bump .35s}
 @keyframes bump{40%{transform:scale(1.25)}}
+#saveBtn{border:0;height:38px;border-radius:999px;padding:0 14px;background:rgba(255,255,255,.18);color:#fff;font:800 16px Rubik,sans-serif;display:flex;align-items:center;gap:6px;margin-inline-start:8px}
+#saveBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
+#who{margin-inline-start:auto;font-weight:800;color:#fff;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw;padding-inline-end:4px}
 #gear{width:44px;height:44px;border:0;border-radius:50%;background:none;color:rgba(255,255,255,.4);display:grid;place-items:center;padding:0}
 #gear svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 [lang=he]{font-family:'Noto Sans Hebrew','Arial Hebrew',Rubik,sans-serif}
@@ -84,6 +87,8 @@ main{flex:1;position:relative}
 <main>
   <div id="hud">
     <div id="score" aria-live="polite"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="currentColor"/></svg><span id="pts">0</span></div>
+    <button id="saveBtn"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>Save</button>
+    <span id="who"></span>
     <button id="gear" aria-label="Grown-up settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div id="stage">
@@ -120,7 +125,8 @@ main{flex:1;position:relative}
   <div class="card">
     <div class="demo"><span>A</span><span>Б</span><span lang="he">גּ</span><span>Ñ</span><span lang="ar">ب</span></div>
     <h2>Alphabet maze</h2>
-    <p>Drag each magnet letter into its place. Grown-ups: settings are behind the gear.</p>
+    <p id="startMsg">Drag each magnet letter into its place. Grown-ups: settings are behind the gear.</p>
+    <div class="plist" id="plist"></div>
     <button class="big" id="go">Play</button>
   </div>
 </div>
@@ -161,9 +167,31 @@ main{flex:1;position:relative}
     <div class="opt"><span>Game</span><div class="seg" id="mode"><button data-v="abc">Alphabet</button><button data-v="words">Spell words</button><button data-v="vowels" id="vbtn">Vowels · ניקוד</button></div><p class="hint" id="mhelp"></p></div>
     <div class="opt"><span>Language</span><div class="seg" id="lang"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="ru">Русский</button><button data-v="he" lang="he">עברית</button><button data-v="ar" lang="ar">العربية</button></div></div>
     <div class="opt"><span>Level</span><div class="seg" id="lvl"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button></div><p class="hint" id="lhelp"></p></div>
+    <div class="opt"><span>Players on this device</span><div id="pmg"></div></div>
     <div class="opt" id="srsbox"><span>Word progress</span><p class="hint" id="srs" style="margin:0 2px 8px"></p><button class="ib" id="srsreset">Reset word progress</button></div>
     <div class="opt"><span>Options</span><div class="btns"><button class="ib" id="snd" aria-pressed="true">Sound</button><button class="ib" id="case" aria-pressed="true">Capitals</button></div></div>
     <div class="btns"><button class="big" id="again">New game</button><button class="big alt" id="closeS">Done</button></div>
+  </div>
+</div>
+<style>
+.plist{display:grid;gap:10px;margin:0 0 12px}
+.plist:empty{display:none}
+.pbtn{height:56px;border:0;border-radius:18px;background:#fff;color:#1e4f7a;font:800 21px Rubik,sans-serif;box-shadow:0 4px 0 #c9d6e3;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 18px}
+.pbtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbtn small{font-size:16px;color:#b07d00;flex:none}
+#pname{display:block;width:100%;height:58px;border-radius:16px;border:3px solid #c99456;background:#fffaf0;color:#3a2205;font:800 24px Rubik,sans-serif;text-align:center;margin:0 0 14px;padding:0 12px}
+#pname:focus{outline:3px solid var(--acc);outline-offset:2px}
+#pname.bad{animation:shake .4s}
+.prow{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.prow span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<div class="ov" id="saveov" hidden>
+  <div class="card">
+    <h2>Save</h2>
+    <p id="saveMsg">Type your name, then tap Save.</p>
+    <input id="pname" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your name" placeholder="Your name">
+    <button class="big" id="pSave">Save</button>
+    <button class="big alt" id="pBack">Back</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -264,7 +292,7 @@ const COLORS=['#e63946','#f77f00','#f4b400','#2a9d8f','#277da1','#8e44ad','#e556
 /* ---------- settings ---------- */
 let S={lang:'en',mode:'abc',level:0,upper:true,heFull:false,sound:true,best:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('alphabetMaze')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('alphabetMaze',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('alphabetMaze',JSON.stringify(S))}catch(e){}autosave()};
 const Lg=()=>LANGS[S.lang];
 if(S.lang!=='he'&&S.mode==='vowels')S.mode='abc';
 const rtl=()=>S.lang==='he'||S.lang==='ar';
@@ -326,7 +354,7 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
    then new words from short to long; a missed word is revisited again later in the same game. */
 const IV=[0,1,2,4,8,16];
 let SRS={};try{SRS=JSON.parse(localStorage.getItem('alphabetMazeSRS')||'{}')}catch(e){}
-const saveSRS=()=>{try{localStorage.setItem('alphabetMazeSRS',JSON.stringify(SRS))}catch(e){}};
+const saveSRS=()=>{try{localStorage.setItem('alphabetMazeSRS',JSON.stringify(SRS))}catch(e){}autosave()};
 const wkey=w=>w.units.join('');
 const bucket=()=>{const k=S.lang+'|'+S.mode;return SRS[k]||(SRS[k]={gc:0,w:{}})};
 function pool(){
@@ -355,6 +383,19 @@ function srsStats(){const B=bucket(),P=Lg().words;let seen=0,learned=0;for(const
 /* ---------- game state ---------- */
 const G={slots:[],tiles:[],bag:[],tray:[],s:60,ts:52,mistakes:0,streak:0,words:[],wi:0,lock:false,drag:null,roundPts:0,wordFails:0,retried:new Set(),newN:0,revN:0};
 let score=0;
+/* ---------- named saves (kept in this browser) ----------
+   Each player keeps their own settings, points and word progress. After a player saves once,
+   their progress is also saved automatically after every word and every finished game. */
+let PL={players:{},current:null},PLready=false;try{PL=Object.assign(PL,JSON.parse(localStorage.getItem('alphabetMazePlayers')||'{}'))}catch(e){}
+const savePL=()=>{try{localStorage.setItem('alphabetMazePlayers',JSON.stringify(PL))}catch(e){}};
+function writePlayer(name){PL.players[name]={S:{...S},SRS:JSON.parse(JSON.stringify(SRS)),score,saved:Date.now()};PL.current=name;savePL()}
+function autosave(){if(PLready&&G.player&&PL.players[G.player])writePlayer(G.player)}
+function setWho(){$('#who').textContent=G.player||''}
+function loadPlayer(name){const p=PL.players[name];if(!p)return;
+  S=Object.assign({lang:'en',mode:'abc',level:0,upper:true,sound:true,best:0},p.S);SRS=p.SRS||{};score=p.score||0;
+  G.player=name;PL.current=name;savePL();save();saveSRS();$('#pts').textContent=score;setWho();syncUI()}
+function freshPlayer(){SRS={};score=0;S.best=0;G.player=null;PL.current=null;savePL();save();saveSRS();$('#pts').textContent=0;setWho()}
+const pnames=()=>Object.keys(PL.players).sort((a,b)=>(a===PL.current?-1:b===PL.current?1:PL.players[b].saved-PL.players[a].saved));
 
 function addPoints(n,x,y){
   score+=n;G.roundPts+=n;$('#pts').textContent=score;
@@ -585,7 +626,7 @@ function finish(){
   const total=S.mode==='abc'?G.slots.length:G.words.length*3;
   const stars=G.mistakes<=Math.max(1,total*.05)?3:G.mistakes<=total*.25?2:1;
   const bonus=stars*50;score+=bonus;G.roundPts+=bonus;$('#pts').textContent=score;
-  if(score>S.best){S.best=score;save()}
+  if(score>S.best){S.best=score}save();
   $('#stars').innerHTML=[0,1,2].map(i=>`<span class="${i<stars?'':'off'}">★</span>`).join('');
   $('#winT').textContent={abc:'Board complete!',words:'All words spelled!',vowels:'All vowels placed!'}[S.mode];
   $('#winP').textContent=`+${G.roundPts} points this round (including a ${bonus}-point star bonus). Total ${score}. Best ${S.best}.`+(S.mode==='abc'?'':(()=>{const t=srsStats();return ` ${G.newN} new words, ${G.revN} reviewed. Learned ${t.learned} of ${t.total}.`})());
@@ -640,20 +681,54 @@ $('#pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>
 $('#pad').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;
   if(k==='⌫')gIn=gIn.slice(0,-1);else if(k==='OK'){if(+gIn===gAns){$('#gate').hidden=true;$('#settings').hidden=false;return}const a=$('#ga');a.classList.remove('bad');void a.offsetWidth;a.classList.add('bad');setTimeout(gateQ,400);return}else if(gIn.length<3)gIn+=k;
   $('#ga').textContent=gIn});
-$('#gear').addEventListener('click',()=>{gateQ();syncUI();$('#gate').hidden=false});
+$('#gear').addEventListener('click',()=>{gateQ();syncUI();renderPlayers();$('#gate').hidden=false});
 $('#gx').addEventListener('click',()=>{$('#gate').hidden=true});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 const hearIt=hearAll;
 pic.addEventListener('click',hearIt);hear.addEventListener('click',hearIt);
 $('#more').addEventListener('click',newGame);
-$('#go').addEventListener('click',()=>{
-  try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+function renderStart(){
+  const ns=pnames();
+  $('#plist').innerHTML='';
+  ns.forEach(n=>{const b=document.createElement('button');b.className='pbtn';b.innerHTML='<span></span><small></small>';b.dir='auto';
+    b.querySelector('span').textContent=n;b.querySelector('small').textContent='★ '+(PL.players[n].score||0);
+    b.addEventListener('click',()=>{loadPlayer(n);startPlay()});$('#plist').appendChild(b)});
+  $('#startMsg').textContent=ns.length?'Who is playing?':'Drag each magnet letter into its place. Grown-ups: settings are behind the gear.';
+  $('#go').textContent=ns.length?'New player':'Play';$('#go').className=ns.length?'big alt':'big';
+}
+function renderPlayers(){
+  const box=$('#pmg');box.innerHTML='';const ns=pnames();
+  if(!ns.length){box.innerHTML='<p class="hint" style="margin:0 2px">No saved players yet. Children save from the Save button on the game screen.</p>';return}
+  ns.forEach(n=>{const r=document.createElement('div');r.className='prow';r.innerHTML='<span></span><button class="ib">Delete</button>';
+    r.querySelector('span').textContent=n+' · ★ '+(PL.players[n].score||0)+(n===G.player?' (playing now)':'');r.querySelector('span').dir='auto';
+    const d=r.querySelector('button');d.addEventListener('click',()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to delete';return}
+      delete PL.players[n];if(PL.current===n)PL.current=null;if(G.player===n){G.player=null;setWho()}savePL();renderPlayers()});
+    box.appendChild(r)});
+}
+let pendingReplace=null;
+function openSave(){
+  pendingReplace=null;const inp=$('#pname');inp.value=G.player||'';
+  $('#saveMsg').textContent=G.player?`Saving as ${G.player}. Someone else? Type a new name.`:'Type your name, then tap Save.';
+  $('#saveov').hidden=false;if(!G.player)setTimeout(()=>inp.focus(),50);
+}
+$('#saveBtn').addEventListener('click',openSave);
+$('#pBack').addEventListener('click',()=>{$('#saveov').hidden=true});
+$('#pname').addEventListener('keydown',e=>{if(e.key==='Enter')$('#pSave').click()});
+$('#pSave').addEventListener('click',()=>{
+  const inp=$('#pname'),name=inp.value.trim().replace(/\s+/g,' ').slice(0,16);
+  if(!name){inp.classList.remove('bad');void inp.offsetWidth;inp.classList.add('bad');inp.focus();return}
+  if(PL.players[name]&&name!==G.player&&pendingReplace!==name){pendingReplace=name;$('#saveMsg').textContent=`There is already a player called ${name}. Tap Save again to put this game's progress in their place, or type a different name.`;return}
+  G.player=name;writePlayer(name);setWho();$('#saveov').hidden=true;SFX.word();toast(`Saved! Hi, ${name}. Your progress will keep saving as you play.`);
+});
+function startPlay(){
+  try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)()}AC.resume()}catch(e){}
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
   $('#start').hidden=true;SFX.word();newGame();setTimeout(checkVoice,500);
-});
+}
+$('#go').addEventListener('click',()=>{if(pnames().length)freshPlayer();startPlay()});
 const ro=new ResizeObserver(()=>{if(G.slots.length)layout()});ro.observe(stage);
-syncUI();
+if(PL.current&&PL.players[PL.current])G.player=PL.current;PLready=true;setWho();renderStart();syncUI();
 }
 </script>
 </body>

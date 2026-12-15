@@ -6,6 +6,17 @@ Small educational games. Each game lives in its own folder as a single HTML file
 
 ## Games
 
+### [Alphabet Maze](alphabet-maze/index.html)
+
+A magnetic alphabet board for ages 3–7, in English, Spanish, Russian, Hebrew and Arabic.
+
+- **Alphabet:** drag each magnet letter into its slot along a winding groove, in alphabetical order. Letter names are spoken and shown. Hebrew always includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ; final letters (ך ם ן ף ץ) join on Medium and Hard. Hebrew and Arabic run right to left.
+- **Spell words:** hear a word, see its picture, and build it from letters. Hebrew words carry full niqqud; Arabic words appear joined once finished.
+- **Vowels · ניקוד (Hebrew):** name the picture aloud and drag in the missing vowel, using both short (ֹ ֻ ִ ֵ) and long (וֹ וּ ִי ֵי) spellings. No sound needed.
+- Points, streak bonuses, sound effects and a closing tune. Settings sit behind a grown-up multiplication gate.
+
+**Play:** open `alphabet-maze/index.html` in a browser. Letter names use the device's built-in speech voices.
+
 ### [Keep the Lights On!](keep-the-lights-on/index.html)
 
 A power grid puzzle game for grades 3–5. You are the grid operator for a cartoon town:

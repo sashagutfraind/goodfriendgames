@@ -170,7 +170,8 @@ main{flex:1;position:relative}
     <div class="opt"><span>Level</span><div class="seg" id="lvl"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button></div><p class="hint" id="lhelp"></p></div>
     <div class="opt"><span>Players on this device</span><div id="pmg"></div></div>
     <div class="opt" id="srsbox"><span>Word progress</span><p class="hint" id="srs" style="margin:0 2px 8px"></p><button class="ib" id="srsreset">Reset word progress</button></div>
-    <div class="opt"><span>Options</span><div class="btns"><button class="ib" id="snd" aria-pressed="true">Sound</button><button class="ib" id="case" aria-pressed="true">Capitals</button><button class="ib" id="vtestBtn">Test voice</button></div><p class="hint" id="vtest"></p></div>
+    <div class="opt"><span>Options</span><div class="btns"><button class="ib" id="snd" aria-pressed="true">Sound</button><button class="ib" id="case" aria-pressed="true">Capitals</button></div></div>
+    <div class="opt"><span>Voice check for this language</span><p class="hint" style="margin:0 2px 8px">Play the sample each way and keep the one that sounds right on this device.</p><div id="vrows"></div><p class="hint" id="vtest"></p></div>
     <div class="btns"><button class="big" id="again">New game</button><button class="big alt" id="closeS">Done</button></div>
   </div>
 </div>
@@ -184,6 +185,7 @@ main{flex:1;position:relative}
 #pname:focus{outline:3px solid var(--acc);outline-offset:2px}
 #pname.bad{animation:shake .4s}
 .prow{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.prow .vplay{flex:1;justify-content:flex-start;text-align:start}
 .prow span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <div class="ov" id="saveov" hidden>
@@ -237,8 +239,8 @@ const LANGS={
   words:HW(WL.he)}
 };
 /* ---------- Hebrew sounds & vowels ---------- */
-const VOW=[{k:'A',m:'\u05B8',name:hn('קA מA ץ'),snd:'a'},{k:'E',m:'\u05B5',name:hn('צE י רE י'),snd:'e'},{k:'i',m:'\u05B4',name:hn('חi יi ר י ק _ חA סE ר'),snd:'i'},{k:'o',m:'\u05B9',name:hn('ח וo לA ם _ חA סE ר'),snd:'o'},{k:'u',m:'\u05BB',name:hn('קu ב. ו. ץ'),snd:'u'},{k:'a',m:'\u05B7',name:hn('פ.a ת.A ח'),snd:'a'},{k:'e',m:'\u05B6',name:hn('סe ג. וo ל'),snd:'e'},{k:':',m:'\u05B0',name:hn('שS: וA א'),snd:'ə'}];
-const VLONG=[{k:'I',m:'\u05B4',mat:'י',name:hn('חi יi ר י ק _ מA לE א'),snd:'i'},{k:'Y',m:'\u05B5',mat:'י',name:hn('צE י רE י _ מA לE א'),snd:'e'},{k:'O',m:'',mat:hn('וo'),name:hn('ח וo לA ם _ מA לE א'),snd:'o'},{k:'U',m:'',mat:hn('ו.'),name:hn('שS ו. ר ו. ק'),snd:'u'}];
+const VOW=[{k:'A',m:'\u05B8',name:hn('קA מA ץ'),snd:'a'},{k:'E',m:'\u05B5',name:hn('צE י רE י'),snd:'e'},{k:'i',m:'\u05B4',name:hn('חi י רi י ק _ חA סE ר'),snd:'i'},{k:'o',m:'\u05B9',name:hn('ח וo לA ם _ חA סE ר'),snd:'o'},{k:'u',m:'\u05BB',name:hn('קu ב. ו. ץ'),snd:'u'},{k:'a',m:'\u05B7',name:hn('פ.a ת.A ח'),snd:'a'},{k:'e',m:'\u05B6',name:hn('סe ג. וo ל'),snd:'e'},{k:':',m:'\u05B0',name:hn('שS: וA א'),snd:'ə'}];
+const VLONG=[{k:'I',m:'\u05B4',mat:'י',name:hn('חi י רi י ק _ מA לE א'),snd:'i'},{k:'Y',m:'\u05B5',mat:'י',name:hn('צE י רE י _ מA לE א'),snd:'e'},{k:'O',m:'',mat:hn('וo'),name:hn('ח וo לA ם _ מA לE א'),snd:'o'},{k:'U',m:'',mat:hn('ו.'),name:hn('שS ו. ר ו. ק'),snd:'u'}];
 const VM=Object.fromEntries(VOW.concat(VLONG).map(v=>[v.k,v])),VK=Object.fromEntries(VOW.map(v=>[v.m,v.k]));
 const REPS={a:['A','a'],e:['E','e','Y'],i:['i','I'],o:['o','O'],u:['u','U']},ALT={i:'I',I:'i',o:'O',O:'o',u:'U',U:'u',E:'Y',Y:'E'};
 const bare=u=>u.length===1;
@@ -273,7 +275,7 @@ function sylSay(base,k){return({A:base+'\u05B8א',a:base+'\u05B7א',E:base+'\u05
 function heName(base){const look=b=>{const f=LANGS.he.full.find(([c])=>heU(c)[0]===b);return f&&f[1]};
   return look(base)||look(base.replace('\u05BC','').normalize('NFC'))||base}
 /* Hebrew tile read-out: letter name, then the vowel's name (e.g. תַּ -> "תָּו, פַּתָּח") */
-function heSay(u){const p=heP(u);if(p.L==='ו'&&p.c==='')return (p.v==='u'?VM.U:VM.O).name;const n=heName(heBase(u)),h=[...u].find(ch=>HATAF[ch]);if(h)return n+', '+HATAF[h];if(p.vk===':'&&'ךםןףץ'.includes(p.L))return n;return p.vk?n+', '+VM[p.vk].name:n}
+function heSay(u){const p=heP(u);if(p.L==='ו'&&p.c==='')return (p.v==='u'?VM.U:VM.O).name;const n=heName(heBase(u)),h=[...u].find(ch=>HATAF[ch]);if(h)return [n,HATAF[h]];if(p.vk===':'&&'ךםןףץ'.includes(p.L))return n;return p.vk?[n,VM[p.vk].name]:n}
 function heSpeak(u){const p=heP(u);if(p.L==='ו'&&p.c==='')return p.v==='u'?'אוּ':'אוֹ';const b=heBase(u);return p.vk?sylSay(b,p.vk):heName(b)}
 function vsvg(k){const v=VM[k];if(v.mat){const d={I:'<circle cx="71" cy="80" r="10"/>',Y:'<circle cx="60" cy="80" r="9"/><circle cx="84" cy="80" r="9"/>'}[k]||'';
   return `<svg viewBox="0 0 100 100"><rect x="54" y="8" width="34" height="48" rx="8" fill="rgba(255,255,255,.25)" stroke="rgba(110,62,20,.5)" stroke-width="3" stroke-dasharray="6 5"/><g fill="var(--c)">${d}<text x="25" y="64" font-size="86" font-weight="800" text-anchor="middle" font-family="'Noto Sans Hebrew','Arial Hebrew',sans-serif" stroke="color-mix(in srgb,var(--c) 60%,#000)" stroke-width="1.5">${v.mat}</text></g></svg>`}
@@ -346,32 +348,53 @@ function pickVoice(){
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.addEventListener?.('voiceschanged',loadVoices)}
 let lastU=null; // keep a reference so Chrome doesn't drop the utterance mid-sentence
-function makeU(text){
-  const u=new SpeechSynthesisUtterance(text),v=pickVoice();
-  // Use the voice's own language tag. Asking for ar-SA while the Mac's only Arabic voice is ar-001
-  // made desktop browsers fall back to an English voice, which reads Arabic as silence or noise.
-  if(v){u.voice=v;u.lang=v.lang}else u.lang=PREF[S.lang][0];
+/* Spoken text never carries punctuation: a voice that can't read the script (e.g. an English voice
+   handed Hebrew) reads "comma" and "exclamation point" aloud. Phrases are queued as separate pieces. */
+const cleanSay=t=>String(t).replace(/[!?,.;:،؛؟…"«»“”()]+/g,' ').replace(/\s+/g,' ').trim();
+const stripMarks=t=>t.replace(/[\u0591-\u05C7\u064B-\u065F\u0670]/g,'');
+const ttsMode=()=>(S.tts&&S.tts[S.lang])||'voice';
+function makeU(text,mode){
+  mode=mode||ttsMode();const v=pickVoice();
+  const u=new SpeechSynthesisUtterance(mode==='plain'?stripMarks(text):text);
+  // Use the voice's own language tag (asking for ar-SA while the Mac's Arabic voice is ar-001 made
+  // browsers fall back to English). Mode 'lang' leaves the choice of voice to the browser.
+  if(v&&mode!=='lang'){u.voice=v;u.lang=v.lang}else u.lang=v?v.lang:PREF[S.lang][0];
   u.rate=.85;u.pitch=1.1;return u;
 }
-function speakNow(u){const ss=speechSynthesis,busy=ss.speaking||ss.pending;if(busy)ss.cancel();try{ss.resume()}catch(e){}lastU=u;busy?setTimeout(()=>ss.speak(u),80):ss.speak(u)}
-function say(text,delay=0){
+function speakNow(us){const ss=speechSynthesis,busy=ss.speaking||ss.pending;if(busy)ss.cancel();try{ss.resume()}catch(e){}
+  lastU=us;const go=()=>us.forEach(u=>ss.speak(u));busy?setTimeout(go,80):go()}
+function say(text,delay=0,mode){
   if(!S.sound||!('speechSynthesis' in window)||!text)return;
-  const go=()=>{try{speakNow(makeU(text))}catch(e){}};
+  const parts=(Array.isArray(text)?text:[text]).map(cleanSay).filter(Boolean);if(!parts.length)return;
+  const go=()=>{try{speakNow(parts.map(t=>makeU(t,mode)))}catch(e){}};
   delay?setTimeout(go,delay):go();
 }
-/* grown-up check: speak a sample and report which voice played and whether it really spoke */
-function testVoice(){
-  const out=$('#vtest'),v=pickVoice(),L=Lg();
+/* grown-up voice check: play a sample three ways; the grown-up keeps the one that sounds right */
+const VMODES=[['voice','Computer voice'],['plain','Computer voice, no vowel marks'],['lang','Browser picks the voice']];
+function sampleParts(){const w=(S.mode!=='abc'&&G.words[G.wi])||Lg().words[0];return [w.say,Lg().praise[0]]}
+function renderVoiceCheck(){
+  const box=$('#vrows');if(!box)return;box.innerHTML='';const v=pickVoice(),cur=ttsMode();
+  VMODES.filter(([m])=>m!=='plain'||S.lang==='he'||S.lang==='ar').forEach(([m,label])=>{
+    const row=document.createElement('div');row.className='prow';
+    row.innerHTML='<button class="ib vplay"></button><button class="ib vuse"></button>';
+    const play=row.querySelector('.vplay'),use=row.querySelector('.vuse');
+    play.textContent='▶ '+label;use.textContent=m===cur?'In use':'Use this';use.setAttribute('aria-pressed',m===cur);
+    play.addEventListener('click',()=>testVoice(m));
+    use.addEventListener('click',()=>{S.tts=Object.assign({},S.tts,{[S.lang]:m});save();renderVoiceCheck()});
+    box.appendChild(row)});
+  $('#vtest').textContent=v?`Voice on this device: ${v.name} (${v.lang}).`:'No voice for this language on this device. Letters still work; you can add a voice in the computer’s speech settings.';
+}
+function testVoice(mode){
+  const out=$('#vtest'),v=pickVoice();
   if(!('speechSynthesis' in window)){out.textContent='This browser has no speech.';return}
-  const sample=L.names[1]+'. '+L.praise[0];
-  const u=makeU(sample);u.volume=1;let t0=0,done=false;
+  const us=sampleParts().map(cleanSay).map(t=>makeU(t,mode)),u=us[0];let t0=0,done=false;
+  const who=mode==='lang'?'the browser’s choice':v?`${v.name} (${v.lang})`:'the default voice';
   const fin=msg=>{if(!done){done=true;out.textContent=msg}};
-  out.textContent='Speaking…';
-  u.onstart=()=>{t0=performance.now()};
-  u.onend=()=>{const ms=t0?performance.now()-t0:0;fin(t0&&ms>150?`Spoke with ${v?v.name+' ('+v.lang+')':'the default voice'} in ${(ms/1000).toFixed(1)} s. If you heard nothing, check the computer's volume.`:`The browser skipped the speech${v?' with '+v.name+' ('+v.lang+')':''}. Try again, or add a voice for this language in the computer's speech settings.`)};
-  u.onerror=e=>fin(`Speech error: ${e.error}${v?' ('+v.name+', '+v.lang+')':''}.`);
-  setTimeout(()=>fin(`No speech started after 6 s${v?' ('+v.name+', '+v.lang+')':''}.`),6000);
-  speakNow(u);
+  out.textContent='Speaking…';u.onstart=()=>{t0=performance.now()};
+  u.onend=()=>{const ms=t0?performance.now()-t0:0;fin(t0&&ms>150?`Played with ${who}. Did the word sound right? If so, tap “Use this”.`:`The browser skipped the speech with ${who}.`)};
+  u.onerror=e=>fin(`Speech error with ${who}: ${e.error}.`);
+  setTimeout(()=>fin(`No speech started with ${who}.`),6000);
+  speakNow(us);
 }
 function checkVoice(){
   if(!voices.length||!('speechSynthesis' in window))return;
@@ -620,7 +643,7 @@ function place(t,sl){
     const v=VM[t.ch],c=sl.el.querySelector('.c');c.textContent=(sl.base+v.m).normalize('NFC');sl.el.querySelector('.g').textContent='';
     sl.el.style.setProperty('--c',t.el.style.getPropertyValue('--c'));sl.el.classList.remove('blank');sl.el.classList.add('done');t.el.style.visibility='hidden';
     if(sl.mat){const m=sl.fixSlot(sl.mat);m.el.classList.add('done');m.el.style.setProperty('--c',t.el.style.getPropertyValue('--c'));G.slots.splice(G.slots.indexOf(sl)+1,0,m);layout()}
-    bubble(v.name,sl.x,sl.y-G.s*.55);const syl=v.k==='U'?(sl.base+'וּ').normalize('NFC'):v.k==='O'?(sl.base+'וֹ').normalize('NFC'):sylSay(sl.base,{I:'i',Y:'E'}[v.k]||v.k);say(syl+'. '+G.words[G.wi].say,150);
+    bubble(v.name,sl.x,sl.y-G.s*.55);const syl=v.k==='U'?(sl.base+'וּ').normalize('NFC'):v.k==='O'?(sl.base+'וֹ').normalize('NFC'):sylSay(sl.base,{I:'i',Y:'E'}[v.k]||v.k);say([syl,G.words[G.wi].say],150);
     sl.el.onclick=()=>say(syl);
   }else if(S.lang==='he'){
     const i=G.slots.indexOf(sl),tr=heTransArr(G.words[G.wi].units)[i];
@@ -647,7 +670,7 @@ function done(){
     if(S.lang==='ar')bubble(w.units.join(''),stage.clientWidth/2,G.slots[0].y-G.s*.7,'big');
     const bonus=G.wordFails===0?20:5;addPoints(bonus,stage.clientWidth/2,G.slots[0].y);
     pic.firstChild.textContent=w.emoji;
-    say(w.say+'. '+Lg().praise[Math.random()*Lg().praise.length|0],250);
+    say([w.say,Lg().praise[Math.random()*Lg().praise.length|0]],250);
     record(w,G.wordFails===0);G.wi++;
     setTimeout(()=>{if(G.wi>=G.words.length)finish();else startWord()},2300);
   }else finish();
@@ -697,13 +720,13 @@ function syncUI(){
   $('#mhelp').textContent={abc:'Drag each letter into its place along the maze. Tap a letter to hear its name.',words:'The game says a word and shows a picture; the child builds it from letters.',vowels:'The child names the picture out loud, then drags in the missing vowel. Words use both short spellings (ֹ ֻ ִ ֵ) and long spellings with a letter (וֹ וּ ִי ֵי). No sound is needed.'}[S.mode];
   $('#lhelp').textContent={abc:S.lang==='he'?['Faint letters. Includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ.','Some faint letters. Adds the final letters ך ם ן ף ץ.','Only the first slot marked. Pairs and final letters.']:['Every slot shows a faint letter.','Some slots show a faint letter.','Only the first slot is marked.'],words:['Shortest words. Faint letters, 1 extra tile.','Adds 4–5 letter words. No faint letters, 2 extra tiles.','Longest words. No picture: listen only, 4 extra tiles.'],vowels:['Faint vowel shown, 2 choices.','First letter, 3 choices.','Any letter, 5 choices, including the other spelling of the same sound (e.g. ֻ vs וּ).']}[S.mode][S.level];
 }
-function seg(id,key,num){document.querySelectorAll(id+' button').forEach(b=>b.addEventListener('click',()=>{const v=num?+b.dataset.v:b.dataset.v;if(S[key]===v)return;S[key]=v;if(S.lang!=='he'&&S.mode==='vowels')S.mode='abc';save();syncUI();newGame();if(key==='lang')setTimeout(checkVoice,300)}))}
+function seg(id,key,num){document.querySelectorAll(id+' button').forEach(b=>b.addEventListener('click',()=>{const v=num?+b.dataset.v:b.dataset.v;if(S[key]===v)return;S[key]=v;if(S.lang!=='he'&&S.mode==='vowels')S.mode='abc';save();syncUI();newGame();renderVoiceCheck();if(key==='lang')setTimeout(checkVoice,300)}))}
 seg('#mode','mode');seg('#lvl','level',true);seg('#lang','lang');
 $('#case').addEventListener('click',()=>{S.upper=!S.upper;save();syncUI();G.tiles.forEach(t=>t.el.firstChild.textContent=disp(t.ch));G.slots.forEach(s=>s.el.firstChild.textContent=s.ghost?disp(s.ch):'')});
 $('#snd').addEventListener('click',()=>{S.sound=!S.sound;save();syncUI();if(!S.sound)try{speechSynthesis.cancel()}catch(e){}});
 $('#again').addEventListener('click',()=>{$('#settings').hidden=true;newGame()});
 $('#closeS').addEventListener('click',()=>{$('#settings').hidden=true});
-$('#vtestBtn').addEventListener('click',testVoice);
+
 $('#srsreset').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to erase progress for this language and game';return}
   delete SRS[S.lang+'|'+S.mode];saveSRS();syncUI();newGame()});
 /* grown-up gate */
@@ -719,7 +742,7 @@ document.addEventListener('keydown',e=>{
 $('#pad').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;
   if(k==='⌫')gIn=gIn.slice(0,-1);else if(k==='OK'){if(+gIn===gAns){$('#gate').hidden=true;$('#settings').hidden=false;return}const a=$('#ga');a.classList.remove('bad');void a.offsetWidth;a.classList.add('bad');setTimeout(gateQ,400);return}else if(gIn.length<3)gIn+=k;
   $('#ga').textContent=gIn});
-$('#gear').addEventListener('click',()=>{gateQ();syncUI();renderPlayers();$('#gate').hidden=false});
+$('#gear').addEventListener('click',()=>{gateQ();syncUI();renderPlayers();renderVoiceCheck();$('#gate').hidden=false});
 $('#gx').addEventListener('click',()=>{$('#gate').hidden=true});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());

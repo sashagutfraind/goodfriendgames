@@ -147,6 +147,7 @@ main{flex:1;position:relative}
 .opt .hint{font-size:14px;opacity:.8;margin:6px 2px 0;line-height:1.35}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
+.pad button.kp{background:var(--acc);color:var(--accInk)}
 .pad button{height:54px;border:0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;font-size:22px;font-weight:800}
 .ans{height:52px;border-radius:14px;background:rgba(0,0,0,.25);display:grid;place-items:center;font-size:28px;font-weight:800;letter-spacing:2px}
 .ans.bad{animation:shake .4s}
@@ -154,7 +155,7 @@ main{flex:1;position:relative}
 </style>
 <div class="ov" id="gate" hidden>
   <div class="card sheet">
-    <p style="text-align:center">For grown-ups: type the answer to open settings.</p>
+    <p style="text-align:center">For grown-ups: type the answer to open settings (keyboard works too).</p>
     <h2 id="gq"></h2>
     <div class="ans" id="ga"></div>
     <div class="pad" id="pad"></div>
@@ -169,7 +170,7 @@ main{flex:1;position:relative}
     <div class="opt"><span>Level</span><div class="seg" id="lvl"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button></div><p class="hint" id="lhelp"></p></div>
     <div class="opt"><span>Players on this device</span><div id="pmg"></div></div>
     <div class="opt" id="srsbox"><span>Word progress</span><p class="hint" id="srs" style="margin:0 2px 8px"></p><button class="ib" id="srsreset">Reset word progress</button></div>
-    <div class="opt"><span>Options</span><div class="btns"><button class="ib" id="snd" aria-pressed="true">Sound</button><button class="ib" id="case" aria-pressed="true">Capitals</button></div></div>
+    <div class="opt"><span>Options</span><div class="btns"><button class="ib" id="snd" aria-pressed="true">Sound</button><button class="ib" id="case" aria-pressed="true">Capitals</button><button class="ib" id="vtestBtn">Test voice</button></div><p class="hint" id="vtest"></p></div>
     <div class="btns"><button class="big" id="again">New game</button><button class="big alt" id="closeS">Done</button></div>
   </div>
 </div>
@@ -334,13 +335,43 @@ function song(){
   [523,659,784,1047].forEach((f,k)=>tone(f,.5,'triangle',.12,t+k*.08));
   return t+.6;
 }
-function pickVoice(){const c=Lg().tts;return voices.find(v=>{const l=v.lang.toLowerCase().replace('_','-');return l.startsWith(c)||(c==='he'&&l.startsWith('iw'))})}
+const PREF={en:['en-US','en-GB'],es:['es-ES','es-MX','es-US'],ru:['ru-RU'],he:['he-IL','iw-IL'],ar:['ar-SA','ar-001','ar-EG','ar']};
+function pickVoice(){
+  if(!voices.length)loadVoices();
+  const c=Lg().tts,norm=v=>v.lang.replace('_','-'),ok=v=>{const l=norm(v).toLowerCase();return l.startsWith(c)||(c==='he'&&l.startsWith('iw'))};
+  const cand=voices.filter(ok);if(!cand.length)return null;
+  const rank=v=>{const i=PREF[S.lang].findIndex(p=>norm(v).toLowerCase()===p.toLowerCase());return (i<0?9:i)+(v.localService?0:0.5)};
+  return cand.sort((x,y)=>rank(x)-rank(y))[0];
+}
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.addEventListener?.('voiceschanged',loadVoices)}
+let lastU=null; // keep a reference so Chrome doesn't drop the utterance mid-sentence
+function makeU(text){
+  const u=new SpeechSynthesisUtterance(text),v=pickVoice();
+  // Use the voice's own language tag. Asking for ar-SA while the Mac's only Arabic voice is ar-001
+  // made desktop browsers fall back to an English voice, which reads Arabic as silence or noise.
+  if(v){u.voice=v;u.lang=v.lang}else u.lang=PREF[S.lang][0];
+  u.rate=.85;u.pitch=1.1;return u;
+}
+function speakNow(u){const ss=speechSynthesis,busy=ss.speaking||ss.pending;if(busy)ss.cancel();try{ss.resume()}catch(e){}lastU=u;busy?setTimeout(()=>ss.speak(u),80):ss.speak(u)}
 function say(text,delay=0){
   if(!S.sound||!('speechSynthesis' in window)||!text)return;
-  const go=()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang={en:'en-US',es:'es-ES',ru:'ru-RU',he:'he-IL',ar:'ar-SA'}[S.lang];const v=pickVoice();if(v)u.voice=v;u.rate=.85;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}};
+  const go=()=>{try{speakNow(makeU(text))}catch(e){}};
   delay?setTimeout(go,delay):go();
+}
+/* grown-up check: speak a sample and report which voice played and whether it really spoke */
+function testVoice(){
+  const out=$('#vtest'),v=pickVoice(),L=Lg();
+  if(!('speechSynthesis' in window)){out.textContent='This browser has no speech.';return}
+  const sample=L.names[1]+'. '+L.praise[0];
+  const u=makeU(sample);u.volume=1;let t0=0,done=false;
+  const fin=msg=>{if(!done){done=true;out.textContent=msg}};
+  out.textContent='Speaking…';
+  u.onstart=()=>{t0=performance.now()};
+  u.onend=()=>{const ms=t0?performance.now()-t0:0;fin(t0&&ms>150?`Spoke with ${v?v.name+' ('+v.lang+')':'the default voice'} in ${(ms/1000).toFixed(1)} s. If you heard nothing, check the computer's volume.`:`The browser skipped the speech${v?' with '+v.name+' ('+v.lang+')':''}. Try again, or add a voice for this language in the computer's speech settings.`)};
+  u.onerror=e=>fin(`Speech error: ${e.error}${v?' ('+v.name+', '+v.lang+')':''}.`);
+  setTimeout(()=>fin(`No speech started after 6 s${v?' ('+v.name+', '+v.lang+')':''}.`),6000);
+  speakNow(u);
 }
 function checkVoice(){
   if(!voices.length||!('speechSynthesis' in window))return;
@@ -672,12 +703,19 @@ $('#case').addEventListener('click',()=>{S.upper=!S.upper;save();syncUI();G.tile
 $('#snd').addEventListener('click',()=>{S.sound=!S.sound;save();syncUI();if(!S.sound)try{speechSynthesis.cancel()}catch(e){}});
 $('#again').addEventListener('click',()=>{$('#settings').hidden=true;newGame()});
 $('#closeS').addEventListener('click',()=>{$('#settings').hidden=true});
+$('#vtestBtn').addEventListener('click',testVoice);
 $('#srsreset').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to erase progress for this language and game';return}
   delete SRS[S.lang+'|'+S.mode];saveSRS();syncUI();newGame()});
 /* grown-up gate */
 let gAns=0,gIn='';
 function gateQ(){const a=6+(Math.random()*4|0),b=6+(Math.random()*4|0);gAns=a*b;gIn='';$('#gq').textContent=a+' × '+b;$('#ga').textContent=''}
 $('#pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
+document.addEventListener('keydown',e=>{
+  if($('#gate').hidden)return;
+  let k=null;if(/^[0-9]$/.test(e.key))k=e.key;else if(e.key==='Backspace'||e.key==='Delete')k='⌫';else if(e.key==='Enter')k='OK';
+  else if(e.key==='Escape'){$('#gate').hidden=true;e.preventDefault();return}
+  if(!k)return;e.preventDefault();const b=$(`#pad button[data-k="${k}"]`);b.click();b.classList.add('kp');setTimeout(()=>b.classList.remove('kp'),120);
+});
 $('#pad').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;
   if(k==='⌫')gIn=gIn.slice(0,-1);else if(k==='OK'){if(+gIn===gAns){$('#gate').hidden=true;$('#settings').hidden=false;return}const a=$('#ga');a.classList.remove('bad');void a.offsetWidth;a.classList.add('bad');setTimeout(gateQ,400);return}else if(gIn.length<3)gIn+=k;
   $('#ga').textContent=gIn});

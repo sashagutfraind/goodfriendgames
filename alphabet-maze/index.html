@@ -81,6 +81,11 @@ main{flex:1;position:relative}
 #prog{position:absolute;top:12px;left:50%;translate:-50% 0;display:flex;gap:5px;z-index:3}
 #prog i{width:11px;height:11px;border-radius:50%;background:rgba(110,62,20,.25)}
 #prog i.on{background:#2a9d8f}#prog i.now{background:var(--acc);box-shadow:0 0 0 2px rgba(110,62,20,.4)}
+#wcard{position:absolute;left:50%;translate:-50% -50%;z-index:6;background:#fff;color:#2a1a08;border-radius:22px;padding:6px 26px 8px;text-align:center;box-shadow:0 6px 0 rgba(110,62,20,.25),0 10px 24px rgba(0,0,0,.2);opacity:0;scale:.6;transition:opacity .25s,scale .35s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
+#wcard.on{opacity:1;scale:1}
+#wcard b{display:block;font-size:46px;line-height:1.15;font-weight:800}
+#wcard small{display:block;font-size:16px;color:#7a4515}
+#wcard small:empty{display:none}
 #streak{display:none;position:absolute;top:8px;left:14px;z-index:3;color:#b5451b;font-weight:800;font-size:15px;opacity:0;transition:opacity .2s}
 #streak.on{opacity:1}
 </style>
@@ -99,6 +104,7 @@ main{flex:1;position:relative}
     <button id="hear"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>Hear it</button>
     <div id="prog"></div>
     <div id="streak"></div>
+    <div id="wcard" aria-live="polite"></div>
     <canvas id="fx"></canvas>
   </div>
 </main>
@@ -218,7 +224,7 @@ const LAT=l=>WL[l].map(([w,emoji])=>({units:[...w],emoji,say:w.toLowerCase()}));
 const LANGS={
  en:{tts:'en',cased:true,
   letters:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
-  names:'ay,bee,see,dee,ee,ef,jee,aitch,eye,jay,kay,el,em,en,oh,pee,cue,ar,ess,tee,you,vee,double you,ex,why,zee'.split(','),
+  names:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], // a lone capital is read as the letter's name; spelled names ("ay", "em") were misread
   praise:['Great job!','Well done!','Super!','You did it!'],finish:'You finished the alphabet!',
   words:LAT('en')},
  es:{tts:'es',cased:true,
@@ -658,22 +664,27 @@ function wrong(sl,t){
 }
 
 /* ---------- finishing ---------- */
+/* After a word is finished, pause so it sinks in: show it large, say it, praise, then say it again. */
+const WORD_PAUSE=5000;
+function showWordCard(w){
+  const c=$('#wcard');c.lang=S.lang;c.dir='auto';
+  c.innerHTML='<b></b><small></small>';
+  c.querySelector('b').textContent=S.mode==='words'&&Lg().cased&&!S.upper?w.units.join('').toLowerCase():w.units.join('');
+  c.querySelector('small').textContent=S.lang==='he'?heTransArr(w.units).join(''):'';
+  c.style.top=Math.min(stage.clientHeight*.8,G.slots[0].y+G.s*1.4)+'px';
+  c.classList.add('on');
+}
 function done(){
-  G.lock=true;
-  if(S.mode==='vowels'){
-    SFX.word();confetti(40);addPoints(G.wordFails===0?20:5,stage.clientWidth/2,G.slots[0].y);
-    record(G.words[G.wi],G.wordFails===0);G.wi++;
-    setTimeout(()=>{if(G.wi>=G.words.length)finish();else startVowels()},2300);
-  }else if(S.mode==='words'){
-    const w=G.words[G.wi];SFX.word();confetti(40);
-    if(S.lang==='he')bubble(heTransArr(w.units).join(''),stage.clientWidth/2,G.slots[0].y-G.s*.7);
-    if(S.lang==='ar')bubble(w.units.join(''),stage.clientWidth/2,G.slots[0].y-G.s*.7,'big');
-    const bonus=G.wordFails===0?20:5;addPoints(bonus,stage.clientWidth/2,G.slots[0].y);
-    pic.firstChild.textContent=w.emoji;
-    say([w.say,Lg().praise[Math.random()*Lg().praise.length|0]],250);
-    record(w,G.wordFails===0);G.wi++;
-    setTimeout(()=>{if(G.wi>=G.words.length)finish();else startWord()},2300);
-  }else finish();
+  G.lock=true;const w=G.words[G.wi];
+  if(S.mode==='abc'){finish();return}
+  SFX.word();confetti(40);
+  addPoints(G.wordFails===0?20:5,stage.clientWidth/2,G.slots[0].y);
+  pic.firstChild.textContent=w.emoji;
+  showWordCard(w);
+  if(S.mode==='words')say([w.say,Lg().praise[Math.random()*Lg().praise.length|0]],250);
+  setTimeout(()=>{if(G.lock)say(w.say)},S.mode==='words'?3000:2600);
+  record(w,G.wordFails===0);G.wi++;
+  setTimeout(()=>{$('#wcard').classList.remove('on');if(G.wi>=G.words.length)finish();else if(S.mode==='vowels')startVowels();else startWord()},WORD_PAUSE);
 }
 function finish(){
   const len=song();confetti(160);

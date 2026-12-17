@@ -57,6 +57,7 @@ main{flex:1;position:relative}
 .tile svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 0 rgba(0,0,0,.28)) drop-shadow(0 5px 5px rgba(0,0,0,.25));transition:transform .15s}
 .tile.lift svg{transform:scale(1.18)}
 .slot.hover{box-shadow:inset 0 4px 8px rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.75)}
+.slot.next{box-shadow:inset 0 4px 8px rgba(0,0,0,.35),0 0 0 4px rgba(255,210,63,.95);animation:glow 1.6s infinite}
 .slot.hint{animation:hint .9s 2}
 @keyframes hint{50%{box-shadow:inset 0 4px 8px rgba(0,0,0,.35),0 0 0 7px var(--acc)}}
 .slot.shake{animation:shake .4s}
@@ -537,7 +538,7 @@ function startWord(){
   all.forEach((u,k)=>{const t=makeTile(u,COLORS[(k*3+G.wi)%COLORS.length]);t.tray=k});
   pic.firstChild.textContent=S.level===2?'?':w.emoji;pic.removeAttribute('lang');
   $('#prog').innerHTML=G.words.map((_,i)=>`<i class="${i<G.wi?'on':i===G.wi?'now':''}"></i>`).join('');
-  layout();
+  layout();markNext();
   G.tiles.forEach(t=>{t.el.classList.add('pop')});
   say(w.say,350);
 }
@@ -625,10 +626,16 @@ function up(e,t,cancel){
   const sl=cancel?null:slotAt(t);
   if(sl&&accepts(sl,t))place(t,sl);
   else if(sl){wrong(sl,t);back(t)}
-  else{SFX.drop();back(t)}
+  else{SFX.drop();const near=inOrder()&&nearSlot(t);back(t);if(near)nudgeNext()}
 }
 const accepts=(sl,t)=>sl.ch===t.ch;
-function slotAt(t){let best=null,bd=G.s*.72;for(const sl of G.slots){if(sl.filled)continue;const dd=Math.hypot(sl.x-t.x,sl.y-t.y);if(dd<bd){bd=dd;best=sl}}return best}
+/* Spell words: letters go in order, first to last (rightmost first in Hebrew and Arabic). */
+const inOrder=()=>S.mode==='words';
+const nextSlot=()=>G.slots.find(s=>!s.filled);
+function markNext(){G.slots.forEach(s=>s.el.classList.remove('next'));if(inOrder()){const n=nextSlot();n&&n.el.classList.add('next')}}
+function nudgeNext(){const n=nextSlot();if(!n)return;n.el.classList.remove('hint');void n.el.offsetWidth;n.el.classList.add('hint')}
+function nearSlot(t){let best=null,bd=G.s*.72;for(const sl of G.slots){if(sl.filled)continue;const dd=Math.hypot(sl.x-t.x,sl.y-t.y);if(dd<bd){bd=dd;best=sl}}return best}
+function slotAt(t){const sl=nearSlot(t);if(!sl||!inOrder())return sl;return sl===nextSlot()?sl:null}
 function back(t,quiet){const p=G.tray[t.tray];if(!p)return;t.el.classList.add('anim');t.x=p.x;t.y=p.y;t.rot=p.rot;pos(t)}
 function sayTile(t){
   if(S.mode==='vowels'){const v=VM[t.ch];say(v.name);bubble(v.name,t.x,t.y-G.s*.6);return}
@@ -655,6 +662,7 @@ function place(t,sl){
     const i=G.slots.indexOf(sl),tr=heTransArr(G.words[G.wi].units)[i];
     say(heSay(t.ch));bubble(tr||'silent',sl.x,sl.y-G.s*.55);
   }else sayTile(t);
+  markNext();
   if(G.slots.every(s=>s.filled))setTimeout(done,350);
 }
 function wrong(sl,t){

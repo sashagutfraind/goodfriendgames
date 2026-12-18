@@ -226,7 +226,7 @@ const LAT=l=>WL[l].map(([w,emoji])=>({units:[...w],emoji,say:w.toLowerCase()}));
 const LANGS={
  en:{tts:'en',cased:true,
   letters:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
-  names:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], // a lone capital is read as the letter's name; spelled names ("ay", "em") were misread
+  names:[...'abcdefghijklmnopqrstuvwxyz'], // spoken names: a lone small letter is read as just its name ("A" was read "capital A"; spelled names like "ay", "em" were misread)
   praise:['Great job!','Well done!','Super!','You did it!'],finish:'You finished the alphabet!',
   words:LAT('en')},
  es:{tts:'es',cased:true,

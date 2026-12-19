@@ -175,10 +175,11 @@ main{flex:1;position:relative}
     <h2>Settings</h2>
     <div class="opt"><span>Game</span><div class="seg" id="mode"><button data-v="abc">Alphabet</button><button data-v="words">Spell words</button><button data-v="vowels" id="vbtn">Vowels · ניקוד</button></div><p class="hint" id="mhelp"></p></div>
     <div class="opt"><span>Language</span><div class="seg" id="lang"><button data-v="en">English</button><button data-v="es">Español</button><button data-v="ru">Русский</button><button data-v="he" lang="he">עברית</button><button data-v="ar" lang="ar">العربية</button></div></div>
+    <div class="opt" id="casebox"><span>Letters</span><div class="seg" id="casesel"><button data-v="up">ABC capitals</button><button data-v="low">abc small letters</button></div></div>
     <div class="opt"><span>Level</span><div class="seg" id="lvl"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button></div><p class="hint" id="lhelp"></p></div>
     <div class="opt"><span>Players on this device</span><div id="pmg"></div></div>
     <div class="opt" id="srsbox"><span>Word progress</span><p class="hint" id="srs" style="margin:0 2px 8px"></p><button class="ib" id="srsreset">Reset word progress</button></div>
-    <div class="opt"><span>Options</span><div class="btns"><button class="ib" id="snd" aria-pressed="true">Sound</button><button class="ib" id="case" aria-pressed="true">Capitals</button></div></div>
+    <div class="opt"><span>Options</span><div class="btns"><button class="ib" id="snd" aria-pressed="true">Sound</button></div></div>
     <div class="opt"><span>Voice check for this language</span><p class="hint" style="margin:0 2px 8px">Play the sample each way and keep the one that sounds right on this device.</p><div id="vrows"></div><p class="hint" id="vtest"></p></div>
     <div class="btns"><button class="big" id="again">New game</button><button class="big alt" id="closeS">Done</button></div>
   </div>
@@ -459,7 +460,9 @@ function loadPlayer(name){const p=PL.players[name];if(!p)return;
 function freshPlayer(){SRS={};score=0;S.best=0;G.player=null;PL.current=null;savePL();save();saveSRS();$('#pts').textContent=0;setWho()}
 const pnames=()=>Object.keys(PL.players).sort((a,b)=>(a===PL.current?-1:b===PL.current?1:PL.players[b].saved-PL.players[a].saved));
 
+const LEVEL_MULT=[1,2,4];const mult=()=>LEVEL_MULT[S.level]||1;
 function addPoints(n,x,y){
+  n*=mult();
   score+=n;G.roundPts+=n;$('#pts').textContent=score;
   const sc=$('#score');sc.classList.remove('bump');void sc.offsetWidth;sc.classList.add('bump');
   bubble('+'+n,x,y-G.s*.9,'pts');
@@ -699,7 +702,7 @@ function finish(){
   const len=song();confetti(160);
   const total=S.mode==='abc'?G.slots.length:G.words.length*3;
   const stars=G.mistakes<=Math.max(1,total*.05)?3:G.mistakes<=total*.25?2:1;
-  const bonus=stars*50;score+=bonus;G.roundPts+=bonus;$('#pts').textContent=score;
+  const bonus=stars*50*mult();score+=bonus;G.roundPts+=bonus;$('#pts').textContent=score;
   if(score>S.best){S.best=score}save();
   $('#stars').innerHTML=[0,1,2].map(i=>`<span class="${i<stars?'':'off'}">★</span>`).join('');
   $('#winT').textContent={abc:'Board complete!',words:'All words spelled!',vowels:'All vowels placed!'}[S.mode];
@@ -731,18 +734,18 @@ function syncUI(){
   document.querySelectorAll('#lvl button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.level));
   document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.lang));
   $('#vbtn').style.display=S.lang==='he'?'':'none';
-  $('#case').style.display=Lg().cased?'':'none';
+  $('#casebox').style.display=Lg().cased?'':'none';
+  document.querySelectorAll('#casesel button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='up')===!!S.upper));
   $('#srsbox').style.display=S.mode==='abc'?'none':'';
   if(S.mode!=='abc'){const t=srsStats();$('#srs').textContent=`${t.learned} of ${t.total} words learned (got right on 3 visits in a row), ${t.seen} seen so far. New words start short and get longer; missed words come back later in the same game and in the next one; words the child knows come back less and less often (after 1, 2, 4, 8 and 16 games).`}
   $('#srsreset').textContent='Reset word progress';delete $('#srsreset').dataset.armed;
   $('#snd').setAttribute('aria-pressed',S.sound);$('#snd').textContent=S.sound?'Sound on':'Sound off';
-  $('#case').textContent=S.upper?'Capitals':'Small letters';
   $('#mhelp').textContent={abc:'Drag each letter into its place along the maze. Tap a letter to hear its name.',words:'The game says a word and shows a picture; the child builds it from letters.',vowels:'The child names the picture out loud, then drags in the missing vowel. Words use both short spellings (ֹ ֻ ִ ֵ) and long spellings with a letter (וֹ וּ ִי ֵי). No sound is needed.'}[S.mode];
-  $('#lhelp').textContent={abc:S.lang==='he'?['Faint letters. Includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ.','Some faint letters. Adds the final letters ך ם ן ף ץ.','Only the first slot marked. Pairs and final letters.']:['Every slot shows a faint letter.','Some slots show a faint letter.','Only the first slot is marked.'],words:['Shortest words. Faint letters, 1 extra tile.','Adds 4–5 letter words. No faint letters, 2 extra tiles.','Longest words. No picture: listen only, 4 extra tiles.'],vowels:['Faint vowel shown, 2 choices.','First letter, 3 choices.','Any letter, 5 choices, including the other spelling of the same sound (e.g. ֻ vs וּ).']}[S.mode][S.level];
+  $('#lhelp').textContent=['Points ×1. ','Points ×2. ','Points ×4. '][S.level]+{abc:S.lang==='he'?['Faint letters. Includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ.','Some faint letters. Adds the final letters ך ם ן ף ץ.','Only the first slot marked. Pairs and final letters.']:['Every slot shows a faint letter.','Some slots show a faint letter.','Only the first slot is marked.'],words:['Shortest words. Faint letters, 1 extra tile.','Adds 4–5 letter words. No faint letters, 2 extra tiles.','Longest words. No picture: listen only, 4 extra tiles.'],vowels:['Faint vowel shown, 2 choices.','First letter, 3 choices.','Any letter, 5 choices, including the other spelling of the same sound (e.g. ֻ vs וּ).']}[S.mode][S.level];
 }
 function seg(id,key,num){document.querySelectorAll(id+' button').forEach(b=>b.addEventListener('click',()=>{const v=num?+b.dataset.v:b.dataset.v;if(S[key]===v)return;S[key]=v;if(S.lang!=='he'&&S.mode==='vowels')S.mode='abc';save();syncUI();newGame();renderVoiceCheck();if(key==='lang')setTimeout(checkVoice,300)}))}
 seg('#mode','mode');seg('#lvl','level',true);seg('#lang','lang');
-$('#case').addEventListener('click',()=>{S.upper=!S.upper;save();syncUI();G.tiles.forEach(t=>t.el.firstChild.textContent=disp(t.ch));G.slots.forEach(s=>s.el.firstChild.textContent=s.ghost?disp(s.ch):'')});
+document.querySelectorAll('#casesel button').forEach(btn=>btn.addEventListener('click',()=>{S.upper=btn.dataset.v==='up';save();syncUI();G.tiles.forEach(t=>{if(t.el.firstChild&&t.el.firstChild.nodeName==='B')t.el.firstChild.textContent=disp(t.ch)});G.slots.forEach(s=>{const g=s.el.firstChild;if(g&&s.ghost!==undefined)g.textContent=s.ghost?disp(s.ch):''})}));
 $('#snd').addEventListener('click',()=>{S.sound=!S.sound;save();syncUI();if(!S.sound)try{speechSynthesis.cancel()}catch(e){}});
 $('#again').addEventListener('click',()=>{$('#settings').hidden=true;newGame()});
 $('#closeS').addEventListener('click',()=>{$('#settings').hidden=true});

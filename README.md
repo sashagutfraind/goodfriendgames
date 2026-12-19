@@ -44,15 +44,14 @@ A time-travel study-abroad game for high school and up: pick a university under 
 
 **Play:** open `study-abroad-in-time/index.html` in a browser. Progress is saved in that browser. (The old `atomgrad-student-years/` link redirects here.)
 
-### [Atomgrad: Shift One](atomgrad-shift-one/index.html)
+### [Atomgrad: Control Room](atomgrad-shift-one/index.html)
 
-A satirical reactor control-room game for high school and up, in English and Russian (prototype, Chapter 1).
+A satirical reactor control-room game for high school and up, in English and Russian. You play a five-shift career at a fictional Soviet nuclear plant in the 1980s, from trainee to shift supervisor.
 
-- It is 1983 at a fictional Soviet nuclear plant. Move the control rods and coolant pumps to bring a graphite reactor to full power and hold the multiplication factor k at 1.
-- Keep up with grid dispatcher orders, a coolant pump trip and reactivity that drifts all shift.
-- Handle event cards drawn from Soviet industrial life: a broken valve, a Director who wants 105%, an inspector, a political lecture, 400 left boots instead of spare parts.
-- At the end, write your shift report. You can pad the numbers, but the reactor remembers what really happened.
-
-Each mechanic teaches real reactor physics: chain reactions, control rods, coolant, temperature feedback and reactivity drift.
+- Move the control rods and coolant pumps to hold the multiplication factor k at 1 while following grid dispatcher orders.
+- Each shift adds real reactor physics: decay heat after a shutdown, xenon poisoning after a power cut, the reactivity margin rule, and the positive void coefficient at low power.
+- Event cards drawn from Soviet industrial life (shortages, blat, inspectors, a KGB visit, a socialist pledge) change your standing and the hidden risk, and some come back to haunt you in later shifts.
+- After each shift, write your report. You can pad the numbers, and the Plan ratchets up from whatever you report.
+- The final shift is a night-time turbine test. A factual epilogue explains how the same sequence led to the 1986 Chernobyl accident.
 
 **Play:** open `atomgrad-shift-one/index.html` in a browser.

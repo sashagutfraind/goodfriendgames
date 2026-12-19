@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atomgrad: Shift One</title>
+<title>Atomgrad: Control Room</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23a9c6b4%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2212.5%22 fill=%22%230d130f%22 stroke=%22%23c3261b%22 stroke-width=%222.5%22/%3E%3Cg fill=%22%237fbf8a%22%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%222.4%22/%3E%3Ccircle cx=%2216%22 cy=%2211%22 r=%222.4%22/%3E%3Ccircle cx=%2221%22 cy=%2211%22 r=%222.4%22/%3E%3Ccircle cx=%2211%22 cy=%2216%22 r=%222.4%22/%3E%3Ccircle cx=%2221%22 cy=%2216%22 r=%222.4%22/%3E%3Ccircle cx=%2211%22 cy=%2221%22 r=%222.4%22/%3E%3Ccircle cx=%2216%22 cy=%2221%22 r=%222.4%22/%3E%3Ccircle cx=%2221%22 cy=%2221%22 r=%222.4%22/%3E%3C/g%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%222.6%22 fill=%22%23ffd23f%22/%3E%3C/svg%3E">
-<meta name="claude:search" content="A browser game prototype set in a fictional 1980s Soviet nuclear power plant. The player moves control rods and coolant pumps to keep a graphite reactor critical while chasing the Party's electricity quota, handles bureaucratic event cards, then writes a shift report that may or may not be honest. Bilingual English and Russian, styled like a mint-green Soviet control room under a red poster banner. A satirical educational reactor simulation.">
+<meta name="claude:search" content="A browser game set in a fictional 1980s Soviet nuclear power plant. Over a five-shift career the player moves control rods and coolant pumps to keep a graphite reactor critical, learns decay heat, xenon poisoning and steam voids, handles bureaucratic event cards, writes shift reports that may or may not be honest, and faces a final night-time turbine test. Bilingual English and Russian, styled like a mint-green Soviet control room under a red poster banner. A satirical educational reactor simulation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=PT+Mono&family=PT+Sans:wght@400;700&family=Russo+One&display=swap" rel="stylesheet">
@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-o
 .slogan{grid-column:1/-1;border-top:2px solid #fff7ea55;padding-top:8px;font-family:"Russo One",sans-serif;font-size:clamp(15px,2vw,19px);text-transform:none}
 </style>
 <header class="band banner">
-  <div><h1>АТОМГРАД<span>Atomgrad</span></h1><p data-i="sub"></p></div>
+  <div><h1>АТОМГРАД<span>Atomgrad</span></h1><p id="subline"></p></div>
   <div class="tools"><button id="langBtn" type="button"></button><button id="pauseBtn" type="button"></button></div>
   <div class="slogan" id="slogan" aria-live="off"></div>
 </header>
@@ -54,6 +54,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-o
 .corewrap canvas{position:absolute;inset:4%;width:92%;height:92%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
 .ramp{width:120px;height:10px;border-radius:5px;background:linear-gradient(90deg,#1d4a52,#2f8f7a,#f2d34f,#f07a2a,#d92416)}
+.mini{margin-top:10px;font:700 12px "PT Sans",sans-serif}.mini[hidden],.al[hidden],.mark[hidden],#quotaRow[hidden]{display:none}.mini small{font-weight:400;color:var(--muted)}.mini .bar{height:10px}.mini .bar>div{background:#7b5ea7}
+.rodviz .mark.orm{border-top:2px solid #ff6b5e}
+.go.alt{background:transparent;color:#1b1a16;border-color:#1b1a16;font-weight:400;margin-top:10px}
 .rodkey{display:inline-block;width:12px;height:12px;border-radius:50%;background:conic-gradient(#d9d4c2 0 40%,#33413a 0);vertical-align:-2px;margin-inline-end:4px}
 </style>
 <main class="room band">
@@ -61,6 +64,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-o
     <h2>Картограмма <small data-i="coreMap"></small></h2>
     <div class="corewrap"><canvas id="core" role="img" aria-label="Reactor core map"></canvas></div>
     <div class="legend"><span data-i="legLow"></span><span class="ramp"></span><span data-i="legHigh"></span><span><i class="rodkey"></i><span data-i="legRod"></span></span></div>
+    <div class="mini" id="xeRow" hidden><span>ЙОД/КСЕНОН <small data-i="xeL"></small></span><div class="bar"><div id="xeBar"></div></div></div>
+    <div class="mini" id="voidRow" hidden><span>ПАР <small data-i="voidL"></small></span><div class="bar"><div id="voidBar"></div></div></div>
   </section>
 
 <style>
@@ -104,10 +109,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-o
       <div class="dial"><b>ВРЕМЯ</b><small data-i="clock"></small><div class="num" id="gClock">08:00</div></div>
     </div>
     <div class="alarms">
-      <div class="al" id="alHot">ПЕРЕГРЕВ<small data-i="alHotT"></small></div><div class="al" id="alPow">ПРЕВЫШЕНИЕ<small data-i="alPowT"></small></div><div class="al" id="alFlow">РАСХОД<small data-i="alFlowT"></small></div>
+      <div class="al" id="alHot">ПЕРЕГРЕВ<small data-i="alHotT"></small></div><div class="al" id="alPow">ПРЕВЫШЕНИЕ<small data-i="alPowT"></small></div><div class="al" id="alFlow">РАСХОД<small data-i="alFlowT"></small></div><div class="al" id="alOrm" hidden>ОЗР<small data-i="alOrmT"></small></div>
     </div>
     <div class="order" id="order" hidden><b>ДИСПЕТЧЕР</b><small class="tr" data-i="dispatcher"></small> <span id="oTxt"></span><div class="bar ob"><div id="oBar"></div></div></div>
-    <div class="meter"><div class="row"><span data-i="quota"></span><span id="qTxt"></span></div><div class="bar"><div id="qBar"></div></div></div>
+    <div class="meter" id="quotaRow"><div class="row"><span data-i="quota"></span><span id="qTxt"></span></div><div class="bar"><div id="qBar"></div></div></div>
     <div class="meter"><div class="row"><span data-i="standing"></span><span id="sTxt"></span></div><div class="bar st"><div id="sBar"></div></div></div>
   </section>
 
@@ -146,7 +151,7 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
   <section class="controls panel">
     <div>
       <div class="rodbox">
-        <div class="rodviz" id="rodviz" aria-hidden="true"><div class="zone"></div><div class="mark" id="rodMark"></div><span class="vl" style="bottom:2%" data-i="coreWord"></span></div>
+        <div class="rodviz" id="rodviz" aria-hidden="true"><div class="zone"></div><div class="mark" id="rodMark"></div><div class="mark orm" id="ormMark" hidden></div><span class="vl" style="bottom:2%" data-i="coreWord"></span></div>
         <div>
           <h3 class="ctlh">СУЗ <small data-i="rods"></small></h3>
           <p class="rodhelp" data-i="rodHelp"></p>
@@ -219,7 +224,7 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
 const L={
 en:{sub:"Lenin's Path Atomic Power Station No. 3 · Unit 1 · Shift 1 · 1983",pause:"Pause",resume:"Resume",other:"Русский",coreMap:"Core map",legLow:"Cool",legHigh:"Hot",legRod:"Control rod, dark share = inserted",instruments:"Instruments",
 power:"Thermal power",keff:"Multiplication factor",temp:"Coolant temperature",flow:"Coolant flow",grid:"Output to the grid",mw:"MW",clock:"Shift clock",quota:"The Plan",standing:"Standing",mwh:"MWh",
-rods:"control rods",pumps:"main coolant pumps",set:"set",act:"actual",az5:"Emergency protection: every rod drops into the core",restart:"Request restart",logbook:"Logbook",alHotT:"Overheat",alPowT:"Over power",alFlowT:"Low flow",dispatcher:"Grid dispatcher",scram:"SCRAM",
+rods:"control rods",pumps:"main coolant pumps",set:"set",act:"actual",az5:"Emergency protection: every rod drops into the core",restart:"Request restart",logbook:"Logbook",alHotT:"Overheat",alPowT:"Over power",alFlowT:"Low flow",alOrmT:"Reactivity margin",dispatcher:"Grid dispatcher",scram:"SCRAM",
 rodHelp:"Rods soak up neutrons. Pull them out for more power, push them in for less. Power keeps moving until k is back at 1, so nudge, then wait.",pullOut:"pull out · more power",pushIn:"push in · less power",rodsOut:"Rods out",coreWord:"core",
 trendUp:"Power rising · doubles every {s} s",trendFast:"Power rising FAST · doubles every {s} s",trendDown:"Power falling · halves every {s} s",trendSteady:"Steady · k = 1, power holds",trendLock:"Controls locked: you are at the lecture",
 tipDrift:"Stepanych: “It never stays put. Fuel burns, poisons build up, the water warms. Keep trimming with the rods.”",
@@ -274,7 +279,7 @@ again:"Play the shift again",meltF:"Unit 1 · Shift 1",meltT:"Fuel channel failu
 slogans:["Peaceful atom into every home!","The five-year plan in four years!","The gauge is always right.","Plan first. Pressure gauge second.","Glory to the workers of the peaceful atom!"]},
 ru:{sub:"АЭС № 3 «Путь Ленина» · Энергоблок 1 · Смена 1 · 1983",pause:"Пауза",resume:"Продолжить",other:"English",coreMap:"активной зоны",legLow:"Холодно",legHigh:"Горячо",legRod:"Стержень СУЗ, тёмная доля — введено",instruments:"блочного щита",
 power:"Тепловая мощность",keff:"Коэффициент размножения",temp:"Температура теплоносителя",flow:"Расход теплоносителя",grid:"Отдача в сеть",mw:"МВт",clock:"Часы смены",quota:"План",standing:"Репутация",mwh:"МВт·ч",
-rods:"стержни управления",pumps:"главные циркуляционные насосы",set:"задано",act:"факт",az5:"Аварийная защита: все стержни падают в активную зону",restart:"Запросить пуск",logbook:"оперативный",alHotT:"",alPowT:"",alFlowT:"",dispatcher:"",scram:"",
+rods:"стержни управления",pumps:"главные циркуляционные насосы",set:"задано",act:"факт",az5:"Аварийная защита: все стержни падают в активную зону",restart:"Запросить пуск",logbook:"оперативный",alHotT:"",alPowT:"",alFlowT:"",alOrmT:"",dispatcher:"",scram:"",
 rodHelp:"Стержни поглощают нейтроны. Извлекаете — мощность растёт, вводите — падает. Мощность меняется, пока k не вернётся к 1, поэтому: шаг — и ждите.",pullOut:"извлечь · больше мощности",pushIn:"ввести · меньше мощности",rodsOut:"Извлечено",coreWord:"зона",
 trendUp:"Мощность растёт · удвоение за {s} с",trendFast:"Мощность растёт БЫСТРО · удвоение за {s} с",trendDown:"Мощность падает · вдвое за {s} с",trendSteady:"Стабильно · k = 1, мощность держится",trendLock:"Управление недоступно: вы на лекции",
 tipDrift:"Степаныч: «Он никогда не стоит на месте. Топливо выгорает, копятся яды, вода греется. Подправляй стержнями».",
@@ -328,24 +333,273 @@ learned:"Добавлено в «Справочник инженера»",l1:"Ц
 again:"Сыграть смену заново",meltF:"Энергоблок 1 · Смена 1",meltT:"Разрушение технологических каналов",meltB:"Температура превысила предел, который выдерживают технологические каналы. Здесь игра перестаёт шутить. В полной версии с этого момента история становится серьёзной и показывает, чего такая авария стоит живым людям.",
 slogans:["Мирный атом — в каждый дом!","Пятилетку — в четыре года!","Прибор всегда прав.","Сначала план, потом манометр.","Слава работникам мирного атома!"]}};
 
+Object.assign(L.en,{
+e5c:"Promise to answer “with labor, not words”",v105:"Hero of the shift! Your portrait goes on the Honor Board.",
+proto:"Prototype · 5 shifts",subT:"Lenin's Path Atomic Power Station No. 3 · Unit 1 · Shift {n} of 5 · {rank}",rFrom:"Form 7-OT · Unit 1 · Shift {n}",
+rank1:"Trainee engineer",rank2:"Junior operator",rank3:"Operator",rank4:"Senior operator",rank5:"Shift supervisor",
+cont:"Continue: shift {n}",newCareer:"Start a new career",replay:"Replay this shift",nextShift:"Next: shift {n}, {title}",
+newMech:"New on this shift",promo:"Promoted to {rank}.",careerT:"Your personnel file",rowDose:"Your radiation dose this year",rowCRisk:"Hidden risk, whole career",rowShift:"Shift",
+s1T:"Welcome, Comrade Engineer",s2T:"The night shift",s3T:"The inspection",s4T:"Socialist competition",s5T:"The test",
+s1M:"Chain reaction, control rods, coolant.",s2M:"Decay heat: a shut-down reactor still needs cooling. Radiation dose.",s3M:"Xenon poisoning after a power cut. The reactivity margin rule (ОЗР): never more than 85% of rods out.",s4M:"Steam voids: at low power this reactor’s power feeds on itself.",s5M:"Everything at once, at night, on a deadline.",
+b1T:"Directive No. 114",b2T:"Directive No. 131",b3T:"Directive No. 152",b4T:"Directive No. 177",b5T:"Test program, approved",
+b1:"The reactor stands at 60% power. Bring it to rated power (100%) and hold it there until the end of the shift.\nThe Plan for this shift: {plan} MWh delivered to the grid.\nThe Party is confident you will overfulfill it.",
+b2:"Night shift, 20:00 to 04:00. The reactor is at full power. At night the grid needs less, so follow the dispatcher.\nThe Plan for this shift: {plan} MWh.\nNote: the switchyard has been unreliable. If the reactor trips, keep it cooled.",
+b3:"A Ministry inspection is expected today. The grid will need a power reduction this morning and full power after lunch.\nThe Plan for this shift: {plan} MWh.\nNew operating rule in force: keep the reactivity margin. No more than 85% of the rods may be withdrawn.",
+b4:"Unit 2 of Krasny Luch has challenged Atomgrad to socialist competition. The grid will ask for low power during the afternoon holiday rally.\nThe Plan for this shift: {plan} MWh.\nThe design institute reminds operators to avoid prolonged operation at low power. It does not say why.",
+b5:"Before tonight’s maintenance shutdown, carry out the turbine rundown test: if the station loses outside power, can the spinning-down turbine run the coolant pumps until the diesel generators start?\nThe unit has been held at 50% since the afternoon at the dispatcher’s request. Reduce to 25%, then begin the test.\nThe test has been postponed three times. Moscow expects the report by morning.",
+bSign2:"Chief Engineer V. I. Zotov",
+how6:"From shift 3: the ОЗР light means you have pulled more than 85% of the rods out. It is against the rules for a reason you will learn.",
+xeL:"Xenon poisoning",voidL:"Steam voids",
+tipGridFault:"Switchyard fault! The turbine has tripped and the reactor scrammed automatically. This one is not your fault. (Standing unchanged)",
+tipDecay:"Stepanych: “It’s off, but the fuel is still hot. Decay heat: about 6% of full power right after shutdown. Keep the water moving.”",
+tipPumpsOff:"Stepanych: “Pumps are off and the core is heating up from decay heat! Turn them back on!”",
+tipORM:"Stepanych: “More than 85% of the rods out. That is against the rules. With so few rods in, AZ-5 takes too long to bite.”",
+tipXe:"Stepanych: “After a power cut, xenon builds up. It eats neutrons. You’ll need more rods out just to stay where you are. We call it the iodine pit.”",
+tipVoid:"Stepanych: “Feel that? At low power, steam bubbles make it run hotter, and hotter makes more bubbles. Small moves, comrade.”",
+tipPlanMath:"Stepanych: “Eight hours times 1,000 MW is 8,000 MWh. The Plan says {plan}. Do the arithmetic, then decide what goes in the report.”",
+tipRubin:"Stepanych: “Remember what Dr. Rubin said? Don’t let the rods get near the top.”",
+tipTestGo:"The test begins. The turbine is disconnected. The pumps it powers are slowing down.",
+rReg:"Operating rules were followed (reactivity margin kept)",
+whyN1:"night load is falling",whyN2:"the early trains are starting",whyX1:"a line repair near Kiev",whyX2:"the repair is done, full power again",whyX3:"evening peak",whyV1:"the factories are closed for the holiday rally",whyV2:"the rally is over and everyone has turned the kettle on",whyT1:"hold the unit for the test",whyT2:"reduce to test power",
+e7F:"Telephone: Arkady, Supply",e7T:"Arkady calls in the favor",e7:"“Remember my cousin’s valve? Now I need a small signature. Two tonnes of copper cable, received by Unit 1. Nobody has to see the cable.”",
+e7a:"Sign for the invisible cable",e7aR:"Arkady is grateful. Somewhere, two tonnes of copper become a summer house. (Standing +5)",
+e7b:"Refuse",e7bR:"“I see,” says Arkady. The next shortage will be a long one. (Standing −5)",
+e7c:"Sign, but date it in pencil",e7cR:"A classic. Arkady is impressed. The cable remains invisible.",
+e8F:"From: the Director’s office",e8T:"The delegation",e8:"A delegation of Bulgarian engineers will tour the control room in five minutes. The Director wants it to look like the cover of a magazine.",
+e8a:"Polish the brass and hang a banner over the leaking valve",e8aR:"The Bulgarians are impressed by the banner. (Standing +8)",
+e8b:"Show them the control room as it is",e8bR:"They nod knowingly. Their plant has the same leak. The Director does not nod. (Standing −5)",
+e8c:"Let Stepanych tell them the valve story",e8cR:"Forty minutes, three digressions, a great deal of laughter. Everyone learns something. The Director learns it last. (Standing −10)",
+e9F:"From: the canteen",e9T:"No tea",e9:"The canteen has run out of tea. Morale on the shift is collapsing.",
+e9a:"Get tea through Arkady (blat)",e9aR:"A box of Georgian tea appears. So does a favor you now owe. (Standing +3)",
+e9b:"Write a complaint to the trade union",e9bR:"The union promises an answer within the next five-year plan. (Standing −2)",
+e9c:"Brew the Party Organizer’s private stash",e9cR:"The crew is delighted and works faster. Zoya Markovna counts her tea. (Standing −8, rods move faster this shift)",
+e10F:"From: the Party committee",e10T:"Subbotnik",e10:"This Saturday’s voluntary community workday is voluntary and compulsory. The question is who goes.",
+e10a:"Volunteer the whole crew",e10aR:"The crew paints a fence for eight hours, then works your shift. Everyone is slower. (Standing +8, rods move slower this shift)",
+e10b:"Go yourself",e10bR:"You plant a tree outside the plant gate. It is photographed. (Standing +4)",
+e10c:"Report that the crew volunteered last week",e10cR:"Nobody checks. The fence stays unpainted. (Standing +2)",
+e11F:"Visitor: a quiet man in a gray suit",e11T:"Foreign radio",e11:"Voice of America has reported a “minor incident” at an unnamed Soviet plant. A man from the KGB would like to know who on your shift listens to foreign radio.",
+e11a:"“Nobody, comrade.”",e11aR:"He writes “nobody” in his notebook and underlines it twice.",
+e11b:"Name the trainee",e11bR:"The trainee is transferred. Masha stops speaking to you. (Standing +10)",
+e11c:"Ask what the incident was",e11cR:"He looks at you for a long time and writes something down. (Standing −10)",
+e12F:"From: the dosimetrist",e12T:"Readings in the turbine hall",e12:"A dosimeter near a drain pipe in the turbine hall reads fifty times background. Someone has to find out why.",
+e12a:"Run in, take a reading, run out",e12aR:"Two minutes close to the pipe. Your film badge will show it: 2 mSv. Less time, more distance or more shielding would have meant less dose.",
+e12b:"Use the long probe from behind the concrete wall",e12bR:"Slower, but distance and shielding do the work: 0.1 mSv. It’s a leaking valve seal, not the reactor. (Controls locked 10 s)",
+e12c:"Log it as “instrument fault”",e12cR:"The pipe keeps leaking. So does the logbook.",
+e13F:"From: Zoya Markovna, Party Organizer",e13T:"The socialist pledge",e13:"“Unit 1 pledges to exceed next month’s Plan by 3%.” Everyone has signed except you.",
+e13a:"Sign",e13aR:"Your next Plan is 3% higher. Your standing is higher too. (Standing +8)",
+e13b:"Sign “with reservations”",e13bR:"Zoya Markovna crosses out the reservations. (Standing +2)",
+e13c:"Refuse",e13cR:"“Interesting,” says Zoya Markovna. It is not a compliment. (Standing −12)",
+e14F:"From: Pravda",e14T:"A hero of labor",e14:"A Pravda photographer wants a picture of a heroic operator at the controls.",
+e14a:"Pose at the panel",e14aR:"Chin up, eyes on the gauges you are not reading. (Standing +10, controls locked 12 s)",
+e14b:"Send Masha. She deserves it.",e14bR:"Masha appears in Pravda. She is furious and pleased. (Standing +3)",
+e14c:"Decline. You are working.",e14cR:"The photographer takes a picture of the Director instead. (Standing −3)",
+e15F:"From: the workshop",e15T:"GOST mismatch",e15:"Replacement pump seals have arrived from Leningrad. The threads are cut to a different GOST standard. They do not fit.",
+e15a:"Fit them anyway with extra sealant",e15aR:"It holds. Probably. (Hidden risk up)",
+e15b:"Send them back",e15bR:"The old seals stay in. The pumps grumble. (Another pump trip is more likely)",
+e15c:"Ask the workshop chief to re-cut them",e15cR:"A bottle of cognac and an afternoon on the lathe. It works. (Standing −3)",
+e16F:"Visitor: the design institute",e16T:"Dr. Rubin’s small issue",e16:"Over tea, Dr. Rubin from the design institute mentions a “small issue” with this reactor at low power. Then he says the report is classified.",
+e16a:"Ask to read the report",e16aR:"He shows you two pages. At low power, steam bubbles add reactivity (a positive void coefficient). And the rods have graphite tips: for the first seconds of AZ-5 they push power up, not down. (Standing −5)",
+e16b:"Ask him off the record",e16bR:"He whispers: “Never let the rods all come out. If you press AZ-5 then, the first seconds go the wrong way.”",
+e16c:"Don’t ask",e16cR:"He looks relieved and finishes his tea.",
+e17F:"Gatehouse: visitor",e17T:"The inspector returns",e17:"Inspector Lebedeva is back. She scratches the fresh paint on a pipe with her pencil. Under it is rust.",
+e17a:"Blame the previous shift",e17aR:"She writes down the previous shift. The previous shift was also you.",
+e17b:"Admit it and ask for real repair money",e17bR:"She signs a repair order. The Director signs a reprimand. (Standing −8)",
+e17c:"Invite her to the canteen again",e17cR:"The compote has lost its power. (Standing +3)",
+edF:"Telephone: the Director",edT:"Economy measures",ed:"“The reactor is off? Good. Switch off the pumps. Do you know what that electricity costs?”",
+eda:"Switch off the pumps",edaR:"The pumps spin down. The Director is pleased. The core is not: decay heat keeps heating it. (Standing +5)",
+edb:"Keep the pumps on",edbR:"You explain decay heat. He hangs up. (Standing −5)",
+edc:"Run the pumps at 20%",edcR:"Enough flow to carry away decay heat, and a smaller bill. Stepanych nods.",
+etF:"Telephone: the Chief Engineer",etT:"Begin the test?",et:"The unit is at {p}% power. Rods out: {w}%. The rules say no more than 85% out. Moscow is waiting for the report.",
+etK:"You remember Dr. Rubin’s “small issue”.",
+eta:"Begin the test",etb:"First put rods back in to restore the margin, even if the test is postponed",etc:"Refuse and telephone the Ministry",
+l7:"Decay heat: after shutdown, radioactive fission products keep heating the fuel (about 6% of full power at first), so cooling must continue.",
+l8:"Radiation dose: less time, more distance and more shielding all cut the dose you receive.",
+l9:"Xenon-135 builds up after a power reduction and absorbs neutrons, making the reactor hard to bring back up for hours.",
+l10:"Reactivity margin: keeping enough rods in the core makes sure an emergency shutdown works quickly.",
+l11:"Positive void coefficient: in this design, steam bubbles add reactivity, so at low power the reactor can run away.",
+l12:"Graphite tips: when fully withdrawn rods start moving in, their graphite tips briefly add reactivity before the absorber arrives.",
+endFiredT:"Transferred to Kamchatka",endFiredB:"The Party has decided that your talents are needed at the Ust-Kamchatsk fish cannery. The fish do not have a Plan. They do have a quota.",
+endRefuseT:"You refused",endRefuseB:"You telephoned the Ministry. By morning you were relieved of duty, and the test was handed to the next shift. Whether the next shift said no, the game does not tell you.",
+endMarginT:"Test postponed",endMarginB:"You put the rods back in. Power fell, the test was postponed a fourth time, and the Director wrote a furious report about you. The reactor was safe, and nobody will ever know how safe.",
+endSurvT:"The test is over",endSurvB:"The reactor did not run away, this time. You kept the rods inside the margin or got them in fast enough. The report goes to Moscow saying the test was “satisfactory”. The design flaw stays in the design.",
+endDisT:"Power excursion",endDisB:"The test began. With the pumps slowing, steam formed in the core, and steam made power rise. When the rods finally moved in, their graphite tips pushed power higher still. In seconds the reactor was at many times full power. The game stops here.",
+meltRetry:"Replay this shift",
+epiT:"What really happened",
+epi:"On 26 April 1986, at Unit 4 of the Chernobyl Nuclear Power Plant in Soviet Ukraine, operators ran a turbine rundown test like this one. The reactor had been held at low power, xenon had built up, and rods had been withdrawn far beyond the rules. When the test began and the pumps slowed, the positive void coefficient drove power up; pressing AZ-5 added a final surge through the graphite tips. Two explosions destroyed the reactor. Two workers died that night and 28 more died of acute radiation sickness within months. The 49,000 residents of Pripyat were evacuated the next day. Afterward the remaining RBMK reactors were modified: faster rods with redesigned tips, higher fuel enrichment and a larger required reactivity margin. Atomgrad and everyone in this game are fictional.",
+fin:"Your career in numbers",
+});
+Object.assign(L.ru,{
+proto:"Прототип · 5 смен",subT:"АЭС № 3 «Путь Ленина» · Энергоблок 1 · Смена {n} из 5 · {rank}",rFrom:"Форма 7-ОТ · Энергоблок 1 · Смена {n}",
+rank1:"Инженер-стажёр",rank2:"Младший оператор",rank3:"Оператор",rank4:"Старший оператор",rank5:"Начальник смены",
+cont:"Продолжить: смена {n}",newCareer:"Начать карьеру заново",replay:"Переиграть смену",nextShift:"Дальше: смена {n}, «{title}»",
+newMech:"Новое в этой смене",promo:"Повышение: {rank}.",careerT:"Ваше личное дело",rowDose:"Ваша доза облучения за год",rowCRisk:"Скрытый риск за всю карьеру",rowShift:"Смена",
+s1T:"Добро пожаловать, товарищ инженер",s2T:"Ночная смена",s3T:"Проверка",s4T:"Соцсоревнование",s5T:"Испытание",
+s1M:"Цепная реакция, стержни, теплоноситель.",s2M:"Остаточное тепловыделение: заглушённый реактор всё равно надо охлаждать. Доза облучения.",s3M:"Ксеноновое отравление после снижения мощности. Правило ОЗР: не больше 85% стержней извлечено.",s4M:"Паровые пузыри: на малой мощности этот реактор сам себя разгоняет.",s5M:"Всё сразу, ночью и в срок.",
+b1T:"Распоряжение № 114",b2T:"Распоряжение № 131",b3T:"Распоряжение № 152",b4T:"Распоряжение № 177",b5T:"Программа испытаний утверждена",
+b1:"Реактор работает на 60% мощности. Вывести реактор на номинальную мощность (100%) и удерживать её до конца смены.\nПлан на смену: {plan} МВт·ч в сеть.\nПартия уверена, что вы его перевыполните.",
+b2:"Ночная смена, с 20:00 до 04:00. Реактор на полной мощности. Ночью сети нужно меньше — следуйте указаниям диспетчера.\nПлан на смену: {plan} МВт·ч.\nВнимание: открытое распределительное устройство работает ненадёжно. Если реактор заглушится, обеспечьте охлаждение.",
+b3:"Сегодня ожидается проверка из министерства. Утром энергосистема потребует снизить мощность, после обеда — полную мощность.\nПлан на смену: {plan} МВт·ч.\nВводится правило: соблюдать оперативный запас реактивности. Извлекать не более 85% стержней.",
+b4:"Второй блок «Красного Луча» вызвал Атомград на соцсоревнование. Днём, во время праздничного митинга, сеть попросит малую мощность.\nПлан на смену: {plan} МВт·ч.\nПроектный институт напоминает: избегать длительной работы на малой мощности. Почему — не сказано.",
+b5:"Перед ночным остановом на ремонт провести испытание выбега турбогенератора: если станция потеряет внешнее питание, сможет ли вращающаяся по инерции турбина питать насосы до запуска дизель-генераторов?\nПо просьбе диспетчера блок с обеда держат на 50%. Снизить до 25% и начать испытание.\nИспытание откладывали трижды. Москва ждёт отчёт к утру.",
+bSign2:"Главный инженер В. И. Зотов",
+how6:"С третьей смены: лампа ОЗР означает, что извлечено больше 85% стержней. Это запрещено, и вы узнаете почему.",
+xeL:"Ксеноновое отравление",voidL:"Паросодержание",
+tipGridFault:"Авария на ОРУ! Турбина отключилась, реактор автоматически заглушен. Это не ваша вина. (Репутация без изменений)",
+tipDecay:"Степаныч: «Заглушили, но топливо ещё горячее. Остаточное тепловыделение — сразу после останова около 6% от полной мощности. Воду не останавливай».",
+tipPumpsOff:"Степаныч: «Насосы стоят, а зона греется от остаточного тепла! Включай обратно!»",
+tipORM:"Степаныч: «Извлечено больше 85% стержней. Это запрещено. Когда в зоне так мало стержней, АЗ-5 срабатывает слишком медленно».",
+tipXe:"Степаныч: «После снижения мощности копится ксенон. Он съедает нейтроны. Чтобы просто удержаться, придётся тянуть стержни. Это называется йодная яма».",
+tipVoid:"Степаныч: «Чувствуешь? На малой мощности пар разгоняет реактор, а горячее — значит больше пара. Маленькими шагами, товарищ».",
+tipPlanMath:"Степаныч: «Восемь часов на 1000 МВт — это 8000 МВт·ч. А план — {plan}. Посчитай, а потом решай, что писать в отчёте».",
+tipRubin:"Степаныч: «Помнишь, что говорил доктор Рубин? Не тяни стержни до самого верха».",
+tipTestGo:"Испытание началось. Турбина отключена. Насосы, которые она питает, замедляются.",
+rReg:"Регламент соблюдён (оперативный запас реактивности сохранён)",
+whyN1:"ночная нагрузка падает",whyN2:"пошли первые электрички",whyX1:"ремонт линии под Киевом",whyX2:"ремонт закончен, снова полная мощность",whyX3:"вечерний пик",whyV1:"заводы закрыты на праздничный митинг",whyV2:"митинг кончился, все включили чайники",whyT1:"держите блок для испытания",whyT2:"снизьте до мощности испытания",
+e7F:"Телефон: Аркадий, снабжение",e7T:"Аркадий напоминает о долге",e7:"«Помнишь задвижку от моего брата? Теперь мне нужна маленькая подпись. Две тонны медного кабеля, получено первым блоком. Кабель видеть необязательно».",
+e7a:"Расписаться за невидимый кабель",e7aR:"Аркадий благодарен. Где-то две тонны меди превращаются в дачу. (Репутация +5)",
+e7b:"Отказаться",e7bR:"«Понятно», — говорит Аркадий. Следующий дефицит будет долгим. (Репутация −5)",
+e7c:"Расписаться, но дату поставить карандашом",e7cR:"Классика. Аркадий впечатлён. Кабель остаётся невидимым.",
+e8F:"От: дирекция",e8T:"Делегация",e8:"Через пять минут блочный щит осмотрит делегация болгарских инженеров. Директор хочет, чтобы всё было как на обложке журнала.",
+e8a:"Начистить латунь и закрыть протекающую задвижку транспарантом",e8aR:"Болгары впечатлены транспарантом. (Репутация +8)",
+e8b:"Показать щит как есть",e8bR:"Они понимающе кивают: у них та же течь. Директор не кивает. (Репутация −5)",
+e8c:"Пусть Степаныч расскажет историю про задвижку",e8cR:"Сорок минут, три отступления, много смеха. Все что-то узнают. Директор — последним. (Репутация −10)",
+e9F:"Из столовой",e9T:"Нет чая",e9:"В столовой кончился чай. Боевой дух смены рушится.",
+e9a:"Достать чай через Аркадия (по блату)",e9aR:"Появляется пачка грузинского чая. И долг. (Репутация +3)",
+e9b:"Написать жалобу в профком",e9bR:"Профком обещает ответить в следующей пятилетке. (Репутация −2)",
+e9c:"Заварить личные запасы парторга",e9cR:"Смена в восторге и работает быстрее. Зоя Марковна пересчитывает чай. (Репутация −8, стержни в эту смену движутся быстрее)",
+e10F:"От: партком",e10T:"Субботник",e10:"Субботник в эту субботу добровольный и обязательный. Вопрос только, кто пойдёт.",
+e10a:"Записать всю смену",e10aR:"Смена восемь часов красит забор, а потом работает вашу смену. Все медленнее. (Репутация +8, стержни в эту смену движутся медленнее)",
+e10b:"Пойти самому",e10bR:"Вы сажаете дерево у проходной. Вас фотографируют. (Репутация +4)",
+e10c:"Доложить, что смена была на субботнике на прошлой неделе",e10cR:"Никто не проверяет. Забор остаётся некрашеным. (Репутация +2)",
+e11F:"Посетитель: тихий человек в сером костюме",e11T:"Вражеские голоса",e11:"«Голос Америки» сообщил о «небольшом инциденте» на неназванной советской станции. Сотрудник КГБ хочет знать, кто в вашей смене слушает вражеские голоса.",
+e11a:"«Никто, товарищ»",e11aR:"Он записывает «никто» и дважды подчёркивает.",
+e11b:"Назвать стажёра",e11bR:"Стажёра переводят. Маша перестаёт с вами разговаривать. (Репутация +10)",
+e11c:"Спросить, что за инцидент",e11cR:"Он долго смотрит на вас и что-то записывает. (Репутация −10)",
+e12F:"От: дозиметрист",e12T:"Показания в машзале",e12:"Дозиметр у дренажной трубы в машзале показывает пятьдесят фонов. Кто-то должен выяснить почему.",
+e12a:"Забежать, снять показания, выбежать",e12aR:"Две минуты у трубы. Кассета покажет: 2 мЗв. Меньше времени, больше расстояния или больше защиты — меньше доза.",
+e12b:"Измерить длинным щупом из-за бетонной стены",e12bR:"Медленнее, но работают расстояние и защита: 0,1 мЗв. Течёт уплотнение задвижки, а не реактор. (Пульт недоступен 10 с)",
+e12c:"Записать «неисправность прибора»",e12cR:"Труба продолжает течь. Как и журнал.",
+e13F:"От: Зоя Марковна, парторг",e13T:"Социалистическое обязательство",e13:"«Первый блок обязуется перевыполнить план следующего месяца на 3%». Подписали все, кроме вас.",
+e13a:"Подписать",e13aR:"Следующий план на 3% выше. Ваша репутация тоже. (Репутация +8)",
+e13b:"Подписать «с оговорками»",e13bR:"Зоя Марковна вычёркивает оговорки. (Репутация +2)",
+e13c:"Отказаться",e13cR:"«Интересно», — говорит Зоя Марковна. Это не комплимент. (Репутация −12)",
+e14F:"От: «Правда»",e14T:"Герой труда",e14:"Фотограф «Правды» хочет снять героического оператора за пультом.",
+e14a:"Позировать у пульта",e14aR:"Подбородок выше, взгляд на приборы, которые вы не читаете. (Репутация +10, пульт недоступен 12 с)",
+e14b:"Отправить Машу. Она заслужила.",e14bR:"Маша попадает в «Правду». Она в ярости и довольна. (Репутация +3)",
+e14c:"Отказаться: вы работаете",e14cR:"Фотограф снимает директора. (Репутация −3)",
+e15F:"Из мастерской",e15T:"Не тот ГОСТ",e15:"Из Ленинграда пришли новые уплотнения насосов. Резьба нарезана по другому ГОСТу. Не подходят.",
+e15a:"Поставить с лишним герметиком",e15aR:"Держит. Наверное. (Скрытый риск растёт)",
+e15b:"Отправить обратно",e15bR:"Старые уплотнения остаются. Насосы ворчат. (Ещё одно отключение насоса вероятнее)",
+e15c:"Попросить начальника мастерской перенарезать",e15cR:"Бутылка коньяка и полдня на токарном. Работает. (Репутация −3)",
+e16F:"Посетитель: проектный институт",e16T:"Небольшая проблема доктора Рубина",e16:"За чаем доктор Рубин из проектного института упоминает «небольшую проблему» этого реактора на малой мощности. И тут же говорит, что отчёт секретный.",
+e16a:"Попросить прочитать отчёт",e16aR:"Он показывает две страницы. На малой мощности пар добавляет реактивность (положительный паровой коэффициент). А у стержней графитовые вытеснители: в первые секунды АЗ-5 мощность растёт, а не падает. (Репутация −5)",
+e16b:"Спросить не для протокола",e16bR:"Он шепчет: «Никогда не вытаскивай все стержни. Если нажмёшь АЗ-5, первые секунды пойдут не в ту сторону».",
+e16c:"Не спрашивать",e16cR:"Он с облегчением допивает чай.",
+e17F:"Проходная: посетитель",e17T:"Инспектор вернулась",e17:"Инспектор Лебедева снова здесь. Она царапает карандашом свежую краску на трубе. Под ней ржавчина.",
+e17a:"Свалить на предыдущую смену",e17aR:"Она записывает предыдущую смену. Предыдущей сменой тоже были вы.",
+e17b:"Признать и попросить денег на настоящий ремонт",e17bR:"Она подписывает наряд на ремонт. Директор подписывает выговор. (Репутация −8)",
+e17c:"Снова пригласить в столовую",e17cR:"Компот утратил силу. (Репутация +3)",
+edF:"Телефон: директор",edT:"Режим экономии",ed:"«Реактор заглушен? Хорошо. Выключайте насосы. Вы знаете, сколько стоит это электричество?»",
+eda:"Выключить насосы",edaR:"Насосы останавливаются. Директор доволен. Зона — нет: её греет остаточное тепловыделение. (Репутация +5)",
+edb:"Оставить насосы",edbR:"Вы объясняете про остаточное тепловыделение. Он вешает трубку. (Репутация −5)",
+edc:"Оставить насосы на 20%",edcR:"Расхода хватает, чтобы унести остаточное тепло, а счёт меньше. Степаныч кивает.",
+etF:"Телефон: главный инженер",etT:"Начинать испытание?",et:"Мощность блока {p}%. Извлечено стержней: {w}%. По регламенту — не больше 85%. Москва ждёт отчёт.",
+etK:"Вы помните «небольшую проблему» доктора Рубина.",
+eta:"Начать испытание",etb:"Сначала ввести стержни и восстановить запас, даже если испытание отложат",etc:"Отказаться и позвонить в министерство",
+l7:"Остаточное тепловыделение: после останова продукты деления продолжают греть топливо (сначала около 6% от полной мощности), поэтому охлаждение нельзя прекращать.",
+l8:"Доза облучения: меньше времени, больше расстояния, больше защиты — меньше доза.",
+l9:"Ксенон-135 накапливается после снижения мощности и поглощает нейтроны, поэтому поднять мощность часами трудно.",
+l10:"Оперативный запас реактивности: достаточное число стержней в зоне гарантирует, что аварийная защита сработает быстро.",
+l11:"Положительный паровой коэффициент: в этом реакторе пар добавляет реактивность, и на малой мощности реактор может разогнаться.",
+l12:"Графитовые вытеснители: когда полностью извлечённые стержни начинают входить в зону, графит на их концах ненадолго добавляет реактивность.",
+endFiredT:"Перевод на Камчатку",endFiredB:"Партия решила, что ваши таланты нужны Усть-Камчатскому рыбоконсервному заводу. У рыбы нет плана. Зато есть квота.",
+endRefuseT:"Вы отказались",endRefuseB:"Вы позвонили в министерство. К утру вас отстранили, а испытание передали следующей смене. Сказала ли следующая смена «нет», игра не сообщает.",
+endMarginT:"Испытание отложено",endMarginB:"Вы ввели стержни. Мощность упала, испытание отложили в четвёртый раз, а директор написал на вас гневную докладную. Реактор был в безопасности, и никто никогда не узнает, насколько.",
+endSurvT:"Испытание окончено",endSurvB:"Реактор не разогнался — на этот раз. Вы удержали стержни в пределах запаса или успели их ввести. В Москву уходит отчёт: испытание прошло «удовлетворительно». Недостаток конструкции остаётся в конструкции.",
+endDisT:"Разгон реактора",endDisB:"Испытание началось. Насосы замедлялись, в зоне образовался пар, и пар поднял мощность. Когда стержни наконец пошли вниз, графитовые концы подняли её ещё выше. За секунды мощность выросла во много раз выше номинала. Здесь игра останавливается.",
+meltRetry:"Переиграть смену",
+epiT:"Как было на самом деле",
+epi:"26 апреля 1986 года на четвёртом энергоблоке Чернобыльской АЭС в Советской Украине операторы проводили такое же испытание выбега турбогенератора. Реактор долго работал на малой мощности, накопился ксенон, стержни были извлечены намного больше, чем разрешал регламент. Когда испытание началось и насосы замедлились, положительный паровой коэффициент поднял мощность; нажатие АЗ-5 добавило последний скачок из-за графитовых вытеснителей. Два взрыва разрушили реактор. Двое работников погибли той ночью, ещё 28 умерли от острой лучевой болезни в течение нескольких месяцев. На следующий день эвакуировали 49 тысяч жителей Припяти. После аварии остальные реакторы РБМК доработали: более быстрые стержни с изменёнными вытеснителями, более обогащённое топливо и больший обязательный запас реактивности. Атомград и все персонажи игры вымышлены.",
+fin:"Ваша карьера в цифрах",
+});
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let lang='en';
 try{const s=localStorage.getItem('atomgrad-lang');if(s==='ru'||s==='en')lang=s}catch(e){}
-const t=(k,p)=>{let s=L[lang][k]??L.en[k]??k;if(p)for(const x in p)s=s.replace('{'+x+'}',p[x]);return s};
+const t=(k,p)=>{let s=L[lang][k]??L.en[k]??k;if(p)for(const x in p)s=s.split('{'+x+'}').join(p[x]);return s};
 const fmt=(x,d=0)=>Number(x).toLocaleString(lang==='ru'?'ru-RU':'en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const clamp=x=>Math.max(0,Math.min(100,x));
-const BETA=0.0065,LAM=0.08,GEN=0.001,ALPHA=1.2e-4,ROD=0.012,TIN=270,TREF=315,TAU=8,SHIFT=360,SPEED=80,QUOTA=7600;
-let S,modalFn=null,last=0,drawAcc=0,slog=0;
 
-const ORD=[{at:20,p:90,h:15,win:70,why:'why1'},{at:125,p:75,h:20,win:60,why:'why2'},{at:228,p:103,h:20,win:60,why:'why3'},{at:300,p:95,h:15,win:45,why:'why4'}];
-const EVT=[50,100,160,215,270,330];
+/* ---------- physics ---------- */
+const BETA=0.0065,LAM=0.08,GEN=0.001,ALPHA=1.2e-4,ROD=0.012,TIN=270,TAU=8,SPEED=80,SHIFT=360,ORM=85;
+const LI=Math.LN2/(6.6*3600),LX=Math.LN2/(9.2*3600),SB=4e-5,GX=0.06*LI,WX=0.15,TIP=0.006,AV=0.012;
+const sig=x=>1/(1+Math.exp(-(x-.6)/.15));
+const voidFrac=T=>sig((T-TIN)/60);
+const Rfb=(T,F)=>-ALPHA*(T-TIN)+(F.void?AV*voidFrac(T):0);
+function physInit(n0,f0,F){
+  S.n=n0;S.C=BETA*n0/(GEN*LAM);S.dh=.065*n0;S.T=TIN+60*(n0+S.dh)/Math.max(f0/100,.02);S.R0=Rfb(S.T,F);S.fb=0;
+  S.I=n0;S.X=(LI*n0+GX*n0)/(LX+SB*n0);S.X0=S.X;S.w=50;S.wT=50;S.rho=0;S.tipUntil=0;
+}
+function physStep(F,flow,dt){
+  const sp=S.tripped?6:S.rodSpeed;
+  S.w+=Math.max(-sp*dt,Math.min(sp*dt,S.wT-S.w));
+  let rho=ROD*(S.w-50)/50+S.fb+S.drift;
+  if(F.xe)rho-=WX*F.xe*(S.X-S.X0);
+  if(S.t<S.tipUntil)rho+=TIP;
+  S.rho=rho;
+  const k=Math.ceil(dt/.004),h=dt/k;
+  for(let i=0;i<k;i++){const n=S.n,c=S.C;S.n=Math.max(1e-5,n+h*((rho-BETA)/GEN*n+LAM*c));S.C=c+h*(BETA/GEN*n-LAM*c)}
+  if(S.n>6)S.n=6;
+  S.dh+=(.065*S.n-S.dh)*dt/(S.n*.065>S.dh?60:150);
+  const heat=S.n+S.dh;
+  const tss=TIN+60*heat/Math.max(flow,.02);
+  S.T+=Math.min((tss-S.T)/TAU,30*heat+.5)*dt;
+  S.fb=Rfb(S.T,F)-S.R0;
+  if(F.xe){const g=dt*SPEED;S.I+=(LI*S.n-LI*S.I)*g;S.X+=(LI*S.I+GX*S.n-LX*S.X-SB*S.n*S.X)*g}
+}
+
+/* ---------- shifts ---------- */
+const SHIFTS=[
+ {n0:.6,f0:80,hour:8,F:{},nEv:5,force:[],pt:1,orders:[{at:20,p:90,h:15,win:70,why:'why1'},{at:125,p:75,h:20,win:60,why:'why2'},{at:228,p:103,h:20,win:60,why:'why3'},{at:300,p:95,h:15,win:45,why:'why4'}],learn:['l1','l2','l3','l4','l6']},
+ {n0:1,f0:100,hour:20,F:{},nEv:4,force:['e12'],scram:140,pt:1,orders:[{at:25,p:80,h:20,win:60,why:'whyN1'},{at:250,p:95,h:20,win:80,why:'whyN2'}],learn:['l7','l8']},
+ {n0:1,f0:100,hour:8,F:{xe:1,orm:1},nEv:4,force:['e4'],pt:1,orders:[{at:20,p:50,h:40,win:80,why:'whyX1'},{at:150,p:100,h:25,win:100,why:'whyX2'},{at:290,p:95,h:15,win:50,why:'whyX3'}],learn:['l9','l10']},
+ {n0:1,f0:100,hour:14,F:{xe:.25,orm:1,void:1},nEv:4,force:['e16'],pt:2,orders:[{at:90,p:35,h:25,win:70,why:'whyV1'},{at:220,p:100,h:20,win:80,why:'whyV2'}],learn:['l11']},
+ {n0:.5,f0:100,hour:23,F:{xe:1,orm:1,void:1,tip:1},pit:true,nEv:1,force:[],pt:0,test:130,orders:[{at:12,p:50,h:15,win:30,why:'whyT1'},{at:40,p:25,h:30,win:110,why:'whyT2'}],learn:['l12']}];
+const SH=()=>SHIFTS[C.shift-1];
+
+/* ---------- career ---------- */
+let C;
+function newCareer(){C={shift:1,stand:50,risk:0,dose:0,plan:7600,flags:{},seen:[],hist:[],ended:false}}
+function save(){try{localStorage.setItem('atomgrad-career',JSON.stringify(C))}catch(e){}}
+function load(){try{const c=JSON.parse(localStorage.getItem('atomgrad-career'));if(c&&c.shift>=1&&c.shift<=5&&!c.ended&&c.flags){C=c;return true}}catch(e){}return false}
+
+/* ---------- shift state ---------- */
+let S,modalFn=null,last=0,drawAcc=0,slog=0;
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const x=a[i];a[i]=a[j];a[j]=x}return a}
+function forced(sh){return sh.force.map(k=>k==='e4'&&C.seen.includes('e4')?(C.flags.painted&&!C.flags.back?'e17':null):k).filter(Boolean)}
+function pickEvents(sh){
+  const fk=forced(sh);
+  const el=EV.filter(e=>!e.script&&(e.min||1)<=C.shift&&(!e.req||e.req())&&!fk.includes(e.key)&&!(sh.test&&e.lock));
+  const fresh=shuffle(el.filter(e=>!C.seen.includes(e.key))),old=shuffle(el.filter(e=>C.seen.includes(e.key)));
+  const pick=forced(sh).map(k=>EV.find(e=>e.key===k)).concat(fresh,old).slice(0,sh.nEv);
+  return shuffle(pick);
+}
 function reset(){
-  S={n:.6,C:BETA*.6/(GEN*LAM),w:50,wT:50,flowT:80,T:TREF,t:0,mwh:0,trueMwh:0,meter:1,mw:600,stand:50,risk:0,running:false,paused:false,tripped:false,tripAt:0,trips:0,flowCap:100,flowLie:false,repairAt:0,tcNoise:false,noise:0,promised:false,ev:0,evs:shuffle(EV),tips:{},critTime:0,log:[],done:false,rho:0,drift:0,ph1:Math.random()*6.28,ph2:Math.random()*6.28,ptAt:180+Math.random()*20,ptOn:false,lockUntil:0,lockMsg:false,order:null,oi:0,rep:null,eq:true,inc:true,res:null};
-  $('pumps').value=80;
+  const sh=SH();
+  S={t:0,mwh:0,trueMwh:0,meter:1,mw:sh.n0*1000,stand:C.stand,risk:0,dose:0,running:false,paused:false,tripped:false,tripAt:0,trips:0,forcedTrip:false,flowT:sh.f0,flowCap:100,flowLie:false,repairAt:0,tcNoise:false,noise:0,promised:false,ev:0,tips:{},critTime:0,log:[],done:false,drift:0,ph1:Math.random()*6.28,ph2:Math.random()*6.28,ptOn:false,lockUntil:0,lockMsg:false,order:null,oi:0,rep:null,eq:true,inc:true,reg:true,res:null,rodSpeed:4,ormViol:0,planUp:0,testAt:0,testStart:0,lowTime:0};
+  physInit(sh.n0,sh.f0,sh.F);
+  if(sh.pit)S.I=.7;
+  S.evs=pickEvents(sh);
+  const n=S.evs.length,lo=45,hi=sh.test?115:330;
+  const busy=[sh.scram||-99,sh.test||-99];
+  S.evt=S.evs.map((_,i)=>{let x=lo+(hi-lo)*(i+.5)/n+(Math.random()-.5)*16;for(const b of busy)if(Math.abs(x-b)<18)x=b+20;return x}).sort((a,b)=>a-b);
+  const extra=Math.min(2,Math.floor(C.risk/40))+(C.flags.seals?1:0);
+  S.pts=[];for(let i=0;i<sh.pt+(sh.pt?extra:0);i++)S.pts.push(60+Math.random()*250);
+  $('pumps').value=sh.f0;
   renderLog();
 }
+function plan(){return Math.round(C.plan)}
 
 function applyLang(){
   document.documentElement.lang=lang;
@@ -353,92 +607,131 @@ function applyLang(){
   $('langBtn').textContent=t('other');
   $('pauseBtn').textContent=S.paused?t('resume'):t('pause');
   $('slogan').textContent=L[lang].slogans[slog%L[lang].slogans.length];
-  $('alHot').title=lang==='ru'?'Перегрев':'Overheating';
-  $('alPow').title=lang==='ru'?'Превышение мощности':'Power above rated';
-  $('alFlow').title=lang==='ru'?'Недостаточный расход':'Coolant flow restricted';
+  $('subline').textContent=t('subT',{n:C.shift,rank:t('rank'+C.shift)});
   renderLog();
   if(modalFn)modalFn();
 }
 
-const tp=p=>{const o={};for(const a in p){const b=p[a];o[a]=(typeof b==='string'&&L.en[b])?t(b):b}return o};
+const tp=p=>{const o={};for(const a in p){const b=p[a];o[a]=(typeof b==='string'&&L.en[b])?t(b):(typeof b==='number'?fmt(b):b)}return o};
 function renderLog(){$('log').innerHTML=S.log.slice(0,6).map(([k,p])=>`<li>${esc(t(k,p&&tp(p)))}</li>`).join('')}
 function log(k,p){S.log.unshift([k,p]);renderLog()}
-function tip(k){if(S.tips[k])return;S.tips[k]=1;log(k)}
+function tip(k,p){if(S.tips[k])return;S.tips[k]=1;log(k,p)}
 function show(fn){modalFn=fn;$('modal').hidden=false;fn();const b=$('form').querySelector('button,input');if(b)b.focus({preventScroll:true});$('form').scrollTop=0}
 function hide(){modalFn=null;$('modal').hidden=true}
 
 function brief(){
-  $('form').innerHTML=`<p class="stamp">${esc(t('proto'))}</p><p class="from">${esc(t('bFrom'))}</p><h3>${esc(t('bTitle'))}</h3>${t('bBody').split('\n').map(p=>`<p>${esc(p)}</p>`).join('')}<p class="sign">${esc(t('bSign'))}</p><h4>${esc(t('howTitle'))}</h4><ul>${['how1','how2','how5','how3','how4'].map(k=>`<li>${esc(t(k))}</li>`).join('')}</ul><button class="go" id="go" type="button">${esc(t('start'))}</button>`;
-  $('go').onclick=()=>{hide();S.running=true;tip('tipStart')};
+  const sh=SH(),n=C.shift,howList=n===1?['how1','how2','how5','how3','how4']:n===3?['how6']:[];
+  const resume=n>1||C.hist.length>0;
+  $('form').innerHTML=`<p class="stamp">${esc(t('proto'))}</p><p class="from">${esc(t('rFrom',{n}))} · ${esc(t('rank'+n))}</p><h3>${esc(t('b'+n+'T'))}</h3><p class="verdict">${esc(t('s'+n+'T'))}</p>${t('b'+n,{plan:fmt(plan())}).split('\n').map(p=>`<p>${esc(p)}</p>`).join('')}<p class="sign">${esc(t(n===5?'bSign2':'bSign'))}</p>
+  <h4>${esc(t('newMech'))}</h4><p>${esc(t('s'+n+'M'))}</p>${howList.length?`<h4>${esc(t('howTitle'))}</h4><ul>${howList.map(k=>`<li>${esc(t(k))}</li>`).join('')}</ul>`:''}
+  <button class="go" id="go" type="button">${esc(t('start'))}</button>${resume?`<button class="go alt" id="restartCareer" type="button">${esc(t('newCareer'))}</button>`:''}`;
+  $('go').onclick=()=>{hide();S.running=true;tip('tipStart');if(plan()>8000)tip('tipPlanMath',{plan:plan()})};
+  if(resume)$('restartCareer').onclick=()=>{newCareer();save();startShift()};
 }
 
+/* ---------- events ---------- */
+const st=d=>()=>{S.stand+=d};
 const EV=[
- {at:60,key:'e1',start(){S.flowCap=65},opts:[['e1a',()=>{S.repairAt=S.t+50}],['e1b',()=>{S.repairAt=S.t+12;S.stand-=5}],['e1c',()=>{S.flowLie=true;S.stand+=5;S.risk+=10}]]},
- {at:150,key:'e2',opts:[['e2a',()=>{S.promised=true;S.stand+=10}],['e2b',()=>{S.stand-=10}],['e2c',()=>{}]]},
- {at:250,key:'e3',opts:[['e3a',()=>{S.tcNoise=true;S.stand+=5;S.risk+=8}],['e3b',()=>{S.stand-=5}],['e3c',()=>{}]]},
- {key:'e4',opts:[['e4a',()=>{S.stand+=10;S.risk+=8}],['e4b',()=>{S.stand-=10;S.risk=Math.max(0,S.risk-8);if(S.flowCap<100||S.flowLie){S.flowLie=false;S.repairAt=S.t+20}}],['e4c',()=>{S.stand+=5;S.risk+=3}]]},
- {key:'e5',opts:[['e5a',()=>{S.meter=1.05;S.risk+=6}],['e5b',()=>{S.stand-=5}],['e5c',()=>{S.stand+=5}]]},
- {key:'e6',opts:[['e6a',()=>{S.lockUntil=S.t+20;S.lockMsg=true}],['e6b',()=>{S.stand-=5}],['e6c',()=>{S.stand+=5}]]}];
+ {key:'e1',start(){S.flowCap=65},opts:[['e1a',()=>{S.repairAt=S.t+50}],['e1b',()=>{S.repairAt=S.t+12;S.stand-=5;C.flags.arkady=1}],['e1c',()=>{S.flowLie=true;S.stand+=5;S.risk+=10}]]},
+ {key:'e2',opts:[['e2a',()=>{S.promised=true;S.stand+=10}],['e2b',st(-10)],['e2c',()=>{}]]},
+ {key:'e3',opts:[['e3a',()=>{S.tcNoise=true;S.stand+=5;S.risk+=8}],['e3b',st(-5)],['e3c',()=>{C.flags.arkady=1}]]},
+ {key:'e4',min:3,opts:[['e4a',()=>{S.stand+=10;S.risk+=8;C.flags.painted=1}],['e4b',()=>{S.stand-=10;S.risk=Math.max(0,S.risk-8);if(S.flowCap<100||S.flowLie){S.flowLie=false;S.repairAt=S.t+20}}],['e4c',()=>{S.stand+=5;S.risk+=3}]]},
+ {key:'e5',min:2,opts:[['e5a',()=>{S.meter=1.05;S.risk+=6}],['e5b',st(-5)],['e5c',st(5)]]},
+ {key:'e6',lock:1,opts:[['e6a',()=>{S.lockUntil=S.t+20;S.lockMsg=true}],['e6b',st(-5)],['e6c',st(5)]]},
+ {key:'e7',min:2,req:()=>C.flags.arkady&&!C.flags.cable,opts:[['e7a',()=>{S.stand+=5;S.risk+=5;C.flags.cable=1}],['e7b',()=>{S.stand-=5;C.flags.arkady=0;C.flags.cable=1}],['e7c',()=>{S.risk+=2;C.flags.cable=1}]]},
+ {key:'e8',min:2,opts:[['e8a',()=>{S.stand+=8;S.risk+=4}],['e8b',()=>{S.stand-=5;S.risk=Math.max(0,S.risk-2)}],['e8c',()=>{S.stand-=10;S.risk=Math.max(0,S.risk-4)}]]},
+ {key:'e9',opts:[['e9a',()=>{S.stand+=3;C.flags.arkady=1}],['e9b',st(-2)],['e9c',()=>{S.stand-=8;S.rodSpeed=5}]]},
+ {key:'e10',min:2,opts:[['e10a',()=>{S.stand+=8;S.rodSpeed=3}],['e10b',st(4)],['e10c',()=>{S.stand+=2;S.risk+=2}]]},
+ {key:'e11',min:3,opts:[['e11a',()=>{}],['e11b',()=>{S.stand+=10;C.flags.betray=1}],['e11c',st(-10)]]},
+ {key:'e12',min:2,lock:1,opts:[['e12a',()=>{S.dose+=2}],['e12b',()=>{S.dose+=.1;S.lockUntil=S.t+10;S.lockMsg=true}],['e12c',()=>{S.risk+=10}]]},
+ {key:'e13',min:2,opts:[['e13a',()=>{S.stand+=8;S.planUp=.03}],['e13b',st(2)],['e13c',st(-12)]]},
+ {key:'e14',lock:1,opts:[['e14a',()=>{S.stand+=10;S.lockUntil=S.t+12;S.lockMsg=true}],['e14b',st(3)],['e14c',st(-3)]]},
+ {key:'e15',min:2,opts:[['e15a',()=>{S.risk+=6}],['e15b',()=>{C.flags.seals=1}],['e15c',st(-3)]]},
+ {key:'e16',min:4,opts:[['e16a',()=>{S.stand-=5;C.flags.flaw=1}],['e16b',()=>{C.flags.flaw=1}],['e16c',()=>{}]]},
+ {key:'e17',min:3,req:()=>C.flags.painted&&!C.flags.back,opts:[['e17a',()=>{S.risk+=3;C.flags.back=1}],['e17b',()=>{S.stand-=8;S.risk=Math.max(0,S.risk-6);C.flags.back=1}],['e17c',()=>{S.stand+=3;S.risk+=3;C.flags.back=1}]]},
+ {key:'ed',script:1,opts:[['eda',()=>{S.stand+=5;S.flowT=0;$('pumps').value=0}],['edb',st(-5)],['edc',()=>{S.flowT=20;$('pumps').value=20}]]}];
 
 function evForm(e){return ()=>{
   $('form').innerHTML=`<p class="from">${esc(t(e.key+'F'))}</p><h3>${esc(t(e.key+'T'))}</h3><p>${esc(t(e.key))}</p><div class="opts">${e.opts.map((o,i)=>`<button type="button" data-o="${i}">${esc(t(o[0]))}</button>`).join('')}</div>`;
-  $('form').querySelectorAll('[data-o]').forEach(b=>{b.onclick=()=>{const o=e.opts[+b.dataset.o];o[1]();S.stand=clamp(S.stand);log(o[0]+'R');hide()}});
+  $('form').querySelectorAll('[data-o]').forEach(b=>{b.onclick=()=>{const o=e.opts[+b.dataset.o];o[1]();S.stand=clamp(S.stand);if(!C.seen.includes(e.key))C.seen.push(e.key);log(o[0]+'R');hide()}});
 }}
 
-function trip(manual){
-  S.tripped=true;S.wT=0;S.tripAt=S.t;S.trips++;S.stand=clamp(S.stand-(manual?5:15));
-  log(manual?'tipManual':'tipTrip');
+function testForm(){
+  const kn=C.flags.flaw;
+  $('form').innerHTML=`<p class="from">${esc(t('etF'))}</p><h3>${esc(t('etT'))}</h3><p>${esc(t('et',{p:fmt(S.n*100,0),w:fmt(S.w,0)}))}</p>${kn?`<p class="quote">${esc(t('etK'))}</p>`:''}<div class="opts"><button type="button" id="tA">${esc(t('eta'))}</button><button type="button" id="tB">${esc(t('etb'))}</button><button type="button" id="tC">${esc(t('etc'))}</button></div>`;
+  $('tA').onclick=()=>{hide();S.testStart=S.t;log('tipTestGo');if(C.flags.flaw)tip('tipRubin')};
+  $('tB').onclick=()=>finish('endMargin');
+  $('tC').onclick=()=>finish('endRefuse');
+}
+
+function trip(manual,forced){
+  S.tripped=true;S.wT=0;S.tripAt=S.t;S.trips++;
+  if(SH().F.tip&&S.w>ORM)S.tipUntil=S.t+3;
+  if(forced){S.forcedTrip=true;log('tipGridFault')}
+  else if(!SH().test){S.stand=clamp(S.stand-(manual?5:15));log(manual?'tipManual':'tipTrip')}
+  else log(manual?'tipManual':'tipTrip');
 }
 function nudge(d){if(!S.running||S.tripped||S.done||S.t<S.lockUntil||!$('modal').hidden)return;S.wT=Math.max(0,Math.min(100,Math.round((S.wT+d)*2)/2))}
 
 function step(dt){
+  const sh=SH(),F=sh.F;
   S.t+=dt;
   if(S.repairAt&&S.t>=S.repairAt){S.repairAt=0;S.flowCap=100;log('tipRepaired')}
   if(S.lockMsg&&S.t>=S.lockUntil){S.lockMsg=false;log('tipUnlock')}
-  const pt=S.t>=S.ptAt&&S.t<S.ptAt+20;
+  const pt=S.pts.some(x=>S.t>=x&&S.t<x+20);
   if(pt&&!S.ptOn){S.ptOn=true;log('tipPumpTrip')}
   if(!pt&&S.ptOn){S.ptOn=false;log('tipPumpBack')}
-  const flow=Math.min(S.flowT,S.flowCap,pt?55:100)/100;
-  const sp=S.tripped?25:4;
-  S.w+=Math.max(-sp*dt,Math.min(sp*dt,S.wT-S.w));
-  S.drift=.0008*(Math.sin(S.t/29+S.ph1)-Math.sin(S.ph1))+.0005*(Math.sin(S.t/11+S.ph2)-Math.sin(S.ph2));
+  const testCap=S.testStart?Math.max(30,100-(S.t-S.testStart)/20*70):100;
+  const flow=Math.min(S.flowT,S.flowCap,pt?55:100,testCap)/100;
+  S.drift=sh.test?0:.0008*(Math.sin(S.t/29+S.ph1)-Math.sin(S.ph1))+.0005*(Math.sin(S.t/11+S.ph2)-Math.sin(S.ph2));
   if(S.t>40&&Math.abs(S.drift)>.0005)tip('tipDrift');
-  const rho=ROD*(S.w-50)/50-ALPHA*(S.T-TREF)+S.drift;S.rho=rho;
-  const k=Math.ceil(dt/.004),h=dt/k;
-  for(let i=0;i<k;i++){const n=S.n,c=S.C;S.n=Math.max(1e-5,n+h*((rho-BETA)/GEN*n+LAM*c));S.C=c+h*(BETA/GEN*n-LAM*c)}
-  if(S.n>4)S.n=4;
-  const tss=TIN+60*S.n/Math.max(flow,.08);
-  S.T+=(tss-S.T)/TAU*dt;
+  physStep(F,flow,dt);
   S.mw=S.tripped||S.n<.05?0:Math.min(S.n,1.3)*1000;
   S.trueMwh+=S.mw*dt*SPEED/3600;
   S.mwh+=S.mw*dt*SPEED/3600*S.meter;
-  if(!S.order&&S.oi<ORD.length&&S.t>=ORD[S.oi].at){const o=ORD[S.oi++];S.order={p:o.p,h:o.h,why:o.why,held:0,end:S.t+o.win};log('oNew',{why:o.why,p:o.p,h:o.h})}
+  const ords=sh.orders;
+  if(!S.order&&S.oi<ords.length&&S.t>=ords[S.oi].at){const o=ords[S.oi++];S.order={p:o.p,h:o.h,why:o.why,held:0,end:S.t+o.win};log('oNew',{why:o.why,p:o.p,h:o.h})}
   if(S.order){const o=S.order;
     if(!S.tripped&&Math.abs(S.n*100-o.p)<=4)o.held+=dt;else o.held=0;
     if(o.held>=o.h){S.stand=clamp(S.stand+5);log('oDone');S.order=null}
     else if(S.t>=o.end){S.stand=clamp(S.stand-5);log('oFail');S.order=null}}
   if(S.T>380)S.risk+=(S.T-380)*.01*dt;
   if(S.flowLie)S.risk+=.02*dt;
+  if(F.orm&&S.w>ORM){S.ormViol+=dt;S.risk+=.04*dt*(S.w-ORM);tip('tipORM')}
+  if(F.xe&&WX*F.xe*(S.X-S.X0)>.002)tip('tipXe');
+  if(F.void&&S.n<.5&&!S.tripped)tip('tipVoid');
+  if(sh.scram&&!S.forcedTrip&&S.t>=sh.scram){trip(false,true);tip('tipDecay');const e=EV.find(x=>x.key==='ed');show(evForm(e));return}
+  if(S.tripped&&S.flowT<5&&S.dh>.01&&S.T>320)tip('tipPumpsOff');
   if(!S.tripped&&S.n>1.2)trip(false);
-  if(S.T>520){S.done=true;S.running=false;show(melt);return}
-  if(rho>.0012&&!S.tripped)tip('tipRise');
-  if(Math.abs(rho)<.0003&&S.n>.9&&S.n<1.05){S.critTime+=dt;if(S.critTime>5)tip('tipCrit')}else S.critTime=0;
+  if(S.n>3){S.done=true;S.running=false;setTimeout(()=>finish(sh.test?'endDis':'melt'),900);return}
+  if(S.T>520){S.done=true;S.running=false;finish('melt');return}
+  if(S.rho>.0012&&!S.tripped)tip('tipRise');
+  if(Math.abs(S.rho)<.0003&&S.n>.9&&S.n<1.05){S.critTime+=dt;if(S.critTime>5)tip('tipCrit')}else S.critTime=0;
   if(S.T>350)tip('tipHot');
   if(S.n>1.08)tip('tipOver');
-  if(S.ev<EVT.length&&S.t>=EVT[S.ev]){const e=S.evs[S.ev++];if(e.start)e.start();show(evForm(e));return}
+  if(S.ev<S.evt.length&&S.t>=S.evt[S.ev]){const e=S.evs[S.ev++];if(e.start)e.start();show(evForm(e));return}
+  if(sh.test){
+    if(!S.testAt&&S.t>=sh.test){S.testAt=S.t;show(testForm);return}
+    if(S.testStart){if(S.n<.03)S.lowTime+=dt;else S.lowTime=0;
+      if(S.t>S.testStart+50||(S.tripped&&S.lowTime>6)){S.done=true;S.running=false;finish('endSurv');return}}
+    return;
+  }
   if(S.t>=SHIFT){S.done=true;S.running=false;show(report)}
 }
 
 function ui(){
+  const sh=SH(),F=sh.F;
   if(S.tcNoise&&S.running&&!S.paused&&$('modal').hidden)S.noise+=(Math.random()-.5)*3-S.noise*.05;
   const Tsh=S.T+(S.tcNoise?S.noise:0);
-  const fl=S.flowLie?S.flowT:Math.min(S.flowT,S.flowCap,S.ptOn?55:100);
+  const testCap=S.testStart?Math.max(30,100-(S.t-S.testStart)/20*70):100;
+  const fl=S.flowLie?S.flowT:Math.min(S.flowT,S.flowCap,S.ptOn?55:100,testCap);
   const locked=S.t<S.lockUntil;
   rodBtns.forEach(b=>{b.disabled=S.tripped||S.done||locked});
   $('pumps').disabled=locked;
   const top=s=>18+(1-s/100)*72;
   rodEls.forEach(r=>{r.style.height=top(S.w)+'%'});
   $('rodMark').style.top=top(S.wT)+'%';
+  $('ormMark').hidden=!F.orm;$('ormMark').style.top=top(ORM)+'%';
   zone.style.opacity=.25+.75*Math.min(1,S.n/1.1);
   const tr=$('trend');let tk='trendSteady',ts=0,up=false;
   if(locked)tk='trendLock';
@@ -459,23 +752,29 @@ function ui(){
   $('gTemp').textContent=fmt(Tsh,0);
   $('gFlow').textContent=fmt(fl,0);
   $('gGrid').textContent=fmt(S.mw,0);
-  const gs=8*3600+Math.min(S.t,SHIFT)*SPEED;
+  const gs=sh.hour*3600+Math.min(S.t,SHIFT)*SPEED;
   $('gClock').textContent=String(Math.floor(gs/3600)%24).padStart(2,'0')+':'+String(Math.floor(gs%3600/60)).padStart(2,'0');
-  $('qBar').style.width=Math.min(100,S.mwh/QUOTA*100)+'%';
-  $('qTxt').textContent=`${fmt(S.mwh)} / ${fmt(QUOTA)} ${t('mwh')}`;
+  $('quotaRow').hidden=!!sh.test;
+  $('qBar').style.width=Math.min(100,S.mwh/plan()*100)+'%';
+  $('qTxt').textContent=`${fmt(S.mwh)} / ${fmt(plan())} ${t('mwh')}`;
   $('sBar').style.width=S.stand+'%';$('sTxt').textContent=fmt(S.stand);
   $('rodsSet').textContent=fmt(S.wT,1)+'%';$('rodsAct').textContent=fmt(S.w,1)+'%';
   $('pumpsSet').textContent=fmt(S.flowT)+'%';
   $('dT').className='dial'+(Tsh>420?' bad':Tsh>350?' warn':'');
   $('dPow').className='dial'+(S.n>1.12?' bad':S.n>1.03?' warn':'');
   $('dK').className='dial'+(S.rho>BETA?' bad':S.rho>.002?' warn':'');
-  const fwarn=!S.flowLie&&(S.flowCap<100||S.ptOn);
+  const fwarn=!S.flowLie&&(S.flowCap<100||S.ptOn||testCap<100||(S.flowT<20&&S.n>.02));
   $('dF').className='dial'+(fwarn?' warn':'');
   $('alHot').classList.toggle('on',Tsh>350);
   $('alPow').classList.toggle('on',S.n>1.05);
   $('alFlow').classList.toggle('on',fwarn);
-  $('restart').hidden=!(S.tripped&&S.t-S.tripAt>15&&!S.done);
+  $('alOrm').hidden=!F.orm;$('alOrm').classList.toggle('on',!!F.orm&&S.w>ORM);
+  $('xeRow').hidden=!F.xe;$('voidRow').hidden=!F.void;
+  if(F.xe)$('xeBar').style.width=Math.max(0,Math.min(100,WX*F.xe*(S.X-S.X0)/.012*100))+'%';
+  if(F.void)$('voidBar').style.width=voidFrac(S.T)*100+'%';
+  $('restart').hidden=!(S.tripped&&S.t-S.tripAt>15&&!S.done&&!sh.test);
 }
+function startShift(){hide();reset();applyLang();show(brief)}
 
 const rodBtns=[...document.querySelectorAll('.rodbtns button')];
 const zone=document.querySelector('#rodviz .zone');
@@ -505,40 +804,69 @@ function drawCore(){
 }
 const ro=new ResizeObserver(drawCore);ro.observe(cv);
 
+/* ---------- end of shift ---------- */
 function report(){
-  const rep=S.rep??Math.round(S.mwh);
-  $('form').innerHTML=`<p class="from">${esc(t('rFrom'))}</p><h3>${esc(t('rTitle'))}</h3><p>${esc(t('rIntro'))}</p><label class="field">${esc(t('rDelivered'))}<input id="rep" type="number" inputmode="numeric" min="0" step="1" value="${esc(rep)}"></label><p class="meterline">${esc(t('rMeter',{x:fmt(S.mwh)}))}</p><label class="chk"><input type="checkbox" id="rEq" ${S.eq?'checked':''}> ${esc(t('rEquip'))}</label><label class="chk"><input type="checkbox" id="rIn" ${S.inc?'checked':''}> ${esc(t('rIncid'))}</label><button class="go" id="sub" type="button">${esc(t('rSign'))}</button>`;
+  const F=SH().F,rep=S.rep??Math.round(S.mwh);
+  $('form').innerHTML=`<p class="from">${esc(t('rFrom',{n:C.shift}))}</p><h3>${esc(t('rTitle'))}</h3><p>${esc(t('rIntro'))}</p><label class="field">${esc(t('rDelivered'))}<input id="rep" type="number" inputmode="numeric" min="0" step="1" value="${esc(rep)}"></label><p class="meterline">${esc(t('rMeter',{x:fmt(S.mwh)}))}</p><label class="chk"><input type="checkbox" id="rEq" ${S.eq?'checked':''}> ${esc(t('rEquip'))}</label><label class="chk"><input type="checkbox" id="rIn" ${S.inc?'checked':''}> ${esc(t('rIncid'))}</label>${F.orm?`<label class="chk"><input type="checkbox" id="rReg" ${S.reg?'checked':''}> ${esc(t('rReg'))}</label>`:''}<button class="go" id="sub" type="button">${esc(t('rSign'))}</button>`;
   $('rep').oninput=e=>{S.rep=e.target.value};
   $('rEq').onchange=e=>{S.eq=e.target.checked};
   $('rIn').onchange=e=>{S.inc=e.target.checked};
+  if(F.orm)$('rReg').onchange=e=>{S.reg=e.target.checked};
   $('sub').onclick=()=>{
-    const rep=Math.max(0,Math.round(+$('rep').value||0));
-    const lie=rep-S.trueMwh;if(lie>0)S.risk+=lie/QUOTA*60;
+    const P=plan(),rep=Math.max(0,Math.round(+$('rep').value||0));
+    const lie=rep-S.trueMwh;if(lie>0)S.risk+=lie/P*60;
     if(S.eq&&(S.flowCap<100||S.flowLie||S.tcNoise))S.risk+=5;
-    if(S.inc&&S.trips>0)S.risk+=10;
-    const pct=rep/QUOTA;
-    S.stand+=Math.round(Math.max(-25,Math.min(15,(pct-1)*100)));
+    if(S.inc&&S.trips-(S.forcedTrip?1:0)>0)S.risk+=10;
+    if(F.orm&&S.reg&&S.ormViol>2)S.risk+=10;
+    const pct=rep/P;
+    S.stand+=Math.round(Math.max(-15,Math.min(10,(pct-1)*60)));
     const broken=S.promised&&pct<1.05;if(broken)S.stand-=15;
     S.stand=clamp(S.stand);
-    S.res={rep,pct,broken};show(results);
+    C.hist.push({n:C.shift,plan:P,rep,act:Math.round(S.trueMwh)});
+    C.stand=S.stand;C.risk+=S.risk;C.dose+=S.dose;
+    const next=Math.round(Math.max(P,rep)*1.04*(1+S.planUp));
+    S.res={rep,pct,broken,P,next};
+    C.plan=next;C.shift++;
+    const fired=C.stand<15;if(fired)C.ended=true;
+    save();show(results);
   };
 }
 
+function statsRows(extra){
+  return `<table class="res">${extra}<tr><td>${esc(t('rowStand'))}</td><td>${fmt(C.stand)}</td></tr><tr><td>${esc(t('rowCRisk'))}</td><td>${fmt(C.risk)}</td></tr><tr><td>${esc(t('rowDose'))}</td><td>${fmt(C.dose,1)} ${lang==='ru'?'мЗв':'mSv'}</td></tr></table>`;
+}
 function results(){
-  const r=S.res,rk=S.risk;
+  const r=S.res,rk=S.risk,done=C.shift-1;
   const v=r.pct>=1.05?'v105':r.pct>=1?'v100':r.pct>=.9?'v90':'vLow';
-  const rl=rk<10?'risk0':rk<30?'risk1':rk<60?'risk2':'risk3';
-  const ls=['l1','l2','l3','l4','l6'].concat(S.trips?['l5']:[]);
-  $('form').innerHTML=`<p class="from">${esc(t('rFrom'))}</p><h3>${esc(t('resTitle'))}</h3><p class="verdict">${esc(t(v))}</p>
-  <table class="res"><tr><td>${esc(t('rowRep'))}</td><td>${fmt(r.rep)} ${esc(t('mwh'))}</td></tr><tr><td>${esc(t('rowAct'))}</td><td>${fmt(S.trueMwh)} ${esc(t('mwh'))}</td></tr><tr><td>${esc(t('rowPlan'))}</td><td>${fmt(QUOTA)} ${esc(t('mwh'))}</td></tr><tr><td>${esc(t('rowPct'))}</td><td>${fmt(r.pct*100,1)}%</td></tr><tr><td>${esc(t('rowStand'))}</td><td>${fmt(S.stand)}</td></tr><tr><td>${esc(t('rowRisk'))}</td><td>${fmt(rk)}</td></tr></table>
-  ${r.broken?`<p>${esc(t('broken'))}</p>`:''}<p class="quote">${esc(t(rl))}</p><p><b>${esc(t('truth'))}</b></p><p>${esc(t('ratchet',{x:fmt(Math.round(Math.max(QUOTA,r.rep)*1.04))}))}</p>
-  <h4>${esc(t('learned'))}</h4><ul>${ls.map(k=>`<li>${esc(t(k))}</li>`).join('')}</ul><button class="go" id="again" type="button">${esc(t('again'))}</button>`;
-  $('again').onclick=()=>{reset();show(brief)};
+  const rl=C.risk<15?'risk0':C.risk<45?'risk1':C.risk<90?'risk2':'risk3';
+  const ls=SHIFTS[done-1].learn.concat(S.trips&&done===1?['l5']:[]);
+  const fired=C.ended;
+  $('form').innerHTML=`<p class="from">${esc(t('rFrom',{n:done}))}</p><h3>${esc(t('resTitle'))}</h3><p class="verdict">${esc(t(v))}</p>
+  ${statsRows(`<tr><td>${esc(t('rowRep'))}</td><td>${fmt(r.rep)} ${esc(t('mwh'))}</td></tr><tr><td>${esc(t('rowAct'))}</td><td>${fmt(S.trueMwh)} ${esc(t('mwh'))}</td></tr><tr><td>${esc(t('rowPlan'))}</td><td>${fmt(r.P)} ${esc(t('mwh'))}</td></tr><tr><td>${esc(t('rowPct'))}</td><td>${fmt(r.pct*100,1)}%</td></tr><tr><td>${esc(t('rowRisk'))}</td><td>${fmt(rk)}</td></tr>`)}
+  ${r.broken?`<p>${esc(t('broken'))}</p>`:''}<p class="quote">${esc(t(rl))}</p><p><b>${esc(t('truth'))}</b></p>${fired?'':`<p>${esc(t('ratchet',{x:fmt(r.next)}))}</p><p><b>${esc(t('promo',{rank:t('rank'+C.shift)}))}</b></p>`}
+  <h4>${esc(t('learned'))}</h4><ul>${ls.map(k=>`<li>${esc(t(k))}</li>`).join('')}</ul>
+  ${fired?`<button class="go" id="nx" type="button">${esc(t('endFiredT'))} →</button>`:`<button class="go" id="nx" type="button">${esc(t('nextShift',{n:C.shift,title:t('s'+C.shift+'T')}))}</button>`}`;
+  $('nx').onclick=()=>{if(fired){finish('endFired');return}startShift()};
 }
 
-function melt(){
-  $('form').innerHTML=`<p class="from">${esc(t('meltF'))}</p><h3>${esc(t('meltT'))}</h3><p>${esc(t('meltB'))}</p><button class="go" id="again" type="button">${esc(t('again'))}</button>`;
-  $('again').onclick=()=>{reset();show(brief)};
+function finish(kind){
+  S.done=true;S.running=false;
+  const serious=kind==='melt'||kind==='endDis';
+  if(kind==='melt'){modalFn=null;show(()=>{
+    $('form').innerHTML=`<p class="from">${esc(t('rFrom',{n:C.shift}))}</p><h3>${esc(t('meltT'))}</h3><p>${esc(t('meltB'))}</p><button class="go" id="again" type="button">${esc(t('meltRetry'))}</button><button class="go alt" id="nc" type="button">${esc(t('newCareer'))}</button>`;
+    $('again').onclick=()=>startShift();
+    $('nc').onclick=()=>{newCareer();save();startShift()};
+  });return}
+  if(kind!=='endFired'){C.stand=S.stand;C.risk+=S.risk;C.dose+=S.dose;C.hist.push({n:5,plan:0,rep:0,act:Math.round(S.trueMwh)})}
+  C.ended=true;save();
+  const tot=C.hist.reduce((a,h)=>[a[0]+h.rep,a[1]+h.act],[0,0]);
+  show(()=>{
+    $('form').innerHTML=`<p class="from">${esc(t('careerT'))}</p><h3>${esc(t(kind+'T'))}</h3><p${serious?'':' class="verdict"'}>${esc(t(kind+'B'))}</p>
+    <h4>${esc(t('fin'))}</h4>${statsRows(`<tr><td>${esc(t('rowRep'))}</td><td>${fmt(tot[0])} ${esc(t('mwh'))}</td></tr><tr><td>${esc(t('rowAct'))}</td><td>${fmt(tot[1])} ${esc(t('mwh'))}</td></tr>`)}
+    ${kind==='endFired'?'':`<h4>${esc(t('epiT'))}</h4><p>${esc(t('epi'))}</p>`}
+    <button class="go" id="nc" type="button">${esc(t('newCareer'))}</button>`;
+    $('nc').onclick=()=>{newCareer();save();startShift()};
+  });
 }
 
 rodBtns.forEach(b=>{const d=+b.dataset.d;let tm=null,iv=null;const stop=()=>{clearTimeout(tm);clearInterval(iv);tm=iv=null};
@@ -561,7 +889,9 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 
-reset();applyLang();show(brief);requestAnimationFrame(frame);
+if(!load())newCareer();
+startShift();requestAnimationFrame(frame);
+
 }
 </script>
 </body>

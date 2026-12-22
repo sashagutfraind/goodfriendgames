@@ -370,10 +370,22 @@ function makeU(text,mode){
   if(v&&mode!=='lang'){u.voice=v;u.lang=v.lang}else u.lang=v?v.lang:PREF[S.lang][0];
   u.rate=.85;u.pitch=1.1;return u;
 }
-function speakNow(us){const ss=speechSynthesis,busy=ss.speaking||ss.pending;if(busy)ss.cancel();try{ss.resume()}catch(e){}
-  lastU=us;const go=()=>us.forEach(u=>ss.speak(u));busy?setTimeout(go,80):go()}
+/* Chromium on Windows can jam its speech queue after a failed utterance (e.g. Hebrew text given to an
+   English voice) and then stay silent in every language. So: always reset before speaking, speak a moment
+   later, and if speech errors or never starts, clear the queue so the next phrase works. */
+let speechErr='',speechTimer=0;
+function unjam(){const ss=speechSynthesis;try{ss.cancel()}catch(e){}try{ss.pause();ss.resume()}catch(e){}try{ss.cancel()}catch(e){}}
+function speakNow(us){
+  const ss=speechSynthesis;try{ss.cancel()}catch(e){}lastU=us;clearTimeout(speechTimer);let started=false;
+  us.forEach(u=>{const os=u.onstart,oe=u.onerror;
+    u.onstart=e=>{started=true;os&&os(e)};
+    u.onerror=e=>{const er=e&&e.error;if(er!=='interrupted'&&er!=='canceled'){speechErr=er||'error';setTimeout(unjam,0)}oe&&oe(e)}});
+  setTimeout(()=>{try{ss.resume()}catch(e){}us.forEach(u=>{try{ss.speak(u)}catch(e){speechErr=String(e)}});
+    speechTimer=setTimeout(()=>{if(!started){speechErr=speechErr||'speech did not start';unjam()}},3000)},60);
+}
 function say(text,delay=0,mode){
   if(!S.sound||!('speechSynthesis' in window)||!text)return;
+  if(ttsMode()!=='lang'&&voices.length&&!pickVoice())return; // no voice for this language: stay silent rather than jam the engine
   const parts=(Array.isArray(text)?text:[text]).map(cleanSay).filter(Boolean);if(!parts.length)return;
   const go=()=>{try{speakNow(parts.map(t=>makeU(t,mode)))}catch(e){}};
   delay?setTimeout(go,delay):go();
@@ -391,7 +403,7 @@ function renderVoiceCheck(){
     play.addEventListener('click',()=>testVoice(m));
     use.addEventListener('click',()=>{S.tts=Object.assign({},S.tts,{[S.lang]:m});save();renderVoiceCheck()});
     box.appendChild(row)});
-  $('#vtest').textContent=v?`Voice on this device: ${v.name} (${v.lang}).`:'No voice for this language on this device. Letters still work; you can add a voice in the computer’s speech settings.';
+  $('#vtest').textContent=(v?`Voice on this device: ${v.name} (${v.lang}).`:`No ${({en:'English',es:'Spanish',ru:'Russian',he:'Hebrew',ar:'Arabic'})[S.lang]} voice on this device, so the game stays silent for this language. On Windows add it in Settings › Time & language › Speech (Hebrew: “Microsoft Asaf”); on a Mac in System Settings › Accessibility › Spoken Content.`)+(speechErr?` Last speech problem: ${speechErr}.`:'');
 }
 function testVoice(mode){
   const out=$('#vtest'),v=pickVoice();
@@ -743,7 +755,7 @@ function syncUI(){
   $('#mhelp').textContent={abc:'Drag each letter into its place along the maze. Tap a letter to hear its name.',words:'The game says a word and shows a picture; the child builds it from letters.',vowels:'The child names the picture out loud, then drags in the missing vowel. Words use both short spellings (ֹ ֻ ִ ֵ) and long spellings with a letter (וֹ וּ ִי ֵי). No sound is needed.'}[S.mode];
   $('#lhelp').textContent=['Points ×1. ','Points ×2. ','Points ×4. '][S.level]+{abc:S.lang==='he'?['Faint letters. Includes the pairs בּ/ב, כּ/כ, פּ/פ, שׁ/שׂ.','Some faint letters. Adds the final letters ך ם ן ף ץ.','Only the first slot marked. Pairs and final letters.']:['Every slot shows a faint letter.','Some slots show a faint letter.','Only the first slot is marked.'],words:['Shortest words. Faint letters, 1 extra tile.','Adds 4–5 letter words. No faint letters, 2 extra tiles.','Longest words. No picture: listen only, 4 extra tiles.'],vowels:['Faint vowel shown, 2 choices.','First letter, 3 choices.','Any letter, 5 choices, including the other spelling of the same sound (e.g. ֻ vs וּ).']}[S.mode][S.level];
 }
-function seg(id,key,num){document.querySelectorAll(id+' button').forEach(b=>b.addEventListener('click',()=>{const v=num?+b.dataset.v:b.dataset.v;if(S[key]===v)return;S[key]=v;if(S.lang!=='he'&&S.mode==='vowels')S.mode='abc';save();syncUI();newGame();renderVoiceCheck();if(key==='lang')setTimeout(checkVoice,300)}))}
+function seg(id,key,num){document.querySelectorAll(id+' button').forEach(b=>b.addEventListener('click',()=>{const v=num?+b.dataset.v:b.dataset.v;if(S[key]===v)return;if(key==='lang'&&'speechSynthesis' in window)unjam();S[key]=v;if(S.lang!=='he'&&S.mode==='vowels')S.mode='abc';save();syncUI();newGame();renderVoiceCheck();if(key==='lang')setTimeout(checkVoice,300)}))}
 seg('#mode','mode');seg('#lvl','level',true);seg('#lang','lang');
 document.querySelectorAll('#casesel button').forEach(btn=>btn.addEventListener('click',()=>{S.upper=btn.dataset.v==='up';save();syncUI();G.tiles.forEach(t=>{if(t.el.firstChild&&t.el.firstChild.nodeName==='B')t.el.firstChild.textContent=disp(t.ch)});G.slots.forEach(s=>{const g=s.el.firstChild;if(g&&s.ghost!==undefined)g.textContent=s.ghost?disp(s.ch):''})}));
 $('#snd').addEventListener('click',()=>{S.sound=!S.sound;save();syncUI();if(!S.sound)try{speechSynthesis.cancel()}catch(e){}});

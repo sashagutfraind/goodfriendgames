@@ -40,6 +40,50 @@ header button{border-color:#fff;background:transparent;color:#fff;min-height:38p
 .streak{font-size:20px;font-weight:800;color:#fb923c}
 .bump{animation:bump .5s}
 @keyframes bump{40%{transform:scale(1.4)}}
+.hb{border-color:#fff!important;background:transparent!important;color:#fff!important;min-height:38px}
+.who{font-weight:800;color:#fde68a;white-space:nowrap}
+#calc{position:absolute;left:1%;top:7%;width:min(260px,32%);display:none;background:#fffaf0;border:4px solid var(--navy);border-radius:18px;padding:8px 12px 10px;box-shadow:0 6px 0 var(--navy);z-index:3}
+#calc.show{display:block;animation:tin .35s}
+#calc .ch{font-weight:800;font-size:18px;line-height:1.1}
+#calc p{margin:2px 0 6px;font-size:13px;line-height:1.25}
+.cr{display:grid;grid-template-columns:18px 40px minmax(0,1fr);align-items:center;gap:6px;margin:4px 0}
+.cr i{font-style:normal;font-weight:800;font-size:24px;text-align:center}
+.cr span{font-size:28px;text-align:center;line-height:1}
+.cr.tot span{font-size:15px;font-weight:800}
+.cr input{font:800 22px "Baloo 2",sans-serif;width:100%;height:44px;border:3px solid var(--navy);border-radius:10px;text-align:right;padding:0 10px;background:#fff;color:var(--navy)}
+.cr input:focus{outline:3px solid #2563eb;outline-offset:1px}
+.cr input.ok{border-color:#16a34a;background:#dcfce7}.cr input.bad{border-color:#dc2626;background:#fee2e2}
+.cline{border-top:4px solid var(--navy);margin:6px 0 4px 24px}
+.cmsg{min-height:20px;font-size:14px;font-weight:700;color:#b91c1c;line-height:1.2}
+#calc .go{width:100%;margin-top:4px}
+#ended{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);display:none;z-index:3;width:max-content;max-width:94%}
+#ended.show{display:flex;align-items:center;gap:16px;background:var(--navy);color:#fff;border-radius:22px;padding:10px 12px 10px 20px;border:4px solid #fde047;box-shadow:0 8px 0 rgba(0,0,0,.25);animation:eup .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes eup{from{transform:translate(-50%,90px);opacity:0}}
+#ended .et{font-size:28px;font-weight:800;line-height:1;color:#fde047}
+#ended .es{font-size:15px;opacity:.95;margin-top:2px}
+#ended .go{margin:0;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#pname{display:block;width:100%;height:56px;border-radius:14px;border:3px solid var(--navy);background:#fff;color:var(--navy);font:800 24px "Baloo 2",sans-serif;text-align:center;margin:6px 0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.pad button{height:52px;font-size:22px}
+.ans{height:50px;border-radius:14px;background:#e2e8f0;display:grid;place-items:center;font-size:28px;font-weight:800;letter-spacing:2px}
+.opt{margin:0 0 14px;text-align:left}
+.opt>b{display:block;font-size:15px;margin:0 0 6px}
+.opt .hint{font-size:14px;margin:6px 2px 0;line-height:1.35}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button.on{background:var(--yel)}
+.prow{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.prow span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.players{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.players>b{font-size:18px;margin-right:4px}
+.pbtn{display:inline-flex;gap:8px;align-items:center;border-radius:16px}
+.pbtn small{color:#b07d00;font-size:15px}
+.pbtn.on{background:var(--yel)}
+.diffb{display:inline-block;background:#e0f2fe;border:2px solid #0369a1;color:#0369a1;border-radius:12px;padding:0 10px;font-weight:800;font-size:15px}
+#flash{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:14px;z-index:30;opacity:0;transition:opacity .3s;pointer-events:none;font-weight:700;max-width:90vw;text-align:center}
+#flash.on{opacity:1}
+.medp{background:#e0f2fe;border-radius:12px;padding:4px 10px;font-size:16px!important}
 .mapscroll{overflow-x:auto;margin-top:8px;border-radius:18px;border:4px solid var(--navy);background:#8fd96b}
 .mapin{position:relative;min-width:760px}
 #base svg{display:block;width:100%;height:auto;max-height:calc(100vh - 235px);user-select:none}
@@ -182,7 +226,7 @@ let NODES=BASE_NODES,LINES=BASE_LINES,LBY=Object.fromEntries(LINES.map(l=>[l.id,
 function buildMap(perm,capd){
  NODES=JSON.parse(JSON.stringify(BASE_NODES));
  for(const [slot,id] of Object.entries(perm)){NODES[id].x=BASE_NODES[slot].x;NODES[id].y=BASE_NODES[slot].y}
- LINES=BASE_LINES.map(l=>{const m={...l,a:perm[l.a]||l.a,b:perm[l.b]||l.b};if(m.cap)m.cap=Math.max(3,m.cap+(capd[l.id]||0));if(!l.plant&&!l.sw)m.name=NODES[m.b].name+' line';return m});
+ LINES=BASE_LINES.map(l=>{const m={...l,a:perm[l.a]||l.a,b:perm[l.b]||l.b};if(m.cap)m.cap=Math.max(3,m.cap+(capd[l.id]||0))*CAPK();if(!l.plant&&!l.sw)m.name=NODES[m.b].name+' line';return m});
  LBY=Object.fromEntries(LINES.map(l=>[l.id,l]));
 }
 const SUN={7:1,8:2,9:3,10:4,11:4,12:4,13:4,14:3,15:3,16:2,17:1};
@@ -252,6 +296,79 @@ const saveStars=()=>{try{localStorage.setItem('ktlo-stars-v2',JSON.stringify(STA
 const app=document.getElementById('app');
 let S=null;
 const $=id=>document.getElementById(id);
+document.body.insertAdjacentHTML('beforeend','<div id="ovs"></div><div id="flash" role="status"></div>');
+const K=()=>S&&S.med?4:1;
+const CAPK=()=>S&&S.med?6:1;
+const NMAX=()=>S.L.plants.nuclear.max*K();
+/* ---------- players saved in this browser (same idea as Alphabet Maze) ----------
+   Each player keeps their own total points, stars, best scores and difficulty.
+   After a player saves once, progress also saves after every hour and every level. */
+let PL={players:{},current:null};try{PL=Object.assign(PL,JSON.parse(localStorage.getItem('ktlo-players')||'{}'))}catch(e){}
+let GUEST={stars:STARS,best:BEST,total:0,set:{diff:'easy'}};try{Object.assign(GUEST,JSON.parse(localStorage.getItem('ktlo-guest')||'{}'))}catch(e){}
+const cur=()=>{const c=(PL.current&&PL.players[PL.current])||GUEST;c.stars=c.stars||{};c.best=c.best||{};c.set=c.set||{diff:'easy'};c.total=c.total||0;return c};
+const saveAll=()=>{try{localStorage.setItem('ktlo-players',JSON.stringify(PL));localStorage.setItem('ktlo-guest',JSON.stringify(GUEST))}catch(e){}};
+const pnames=()=>Object.keys(PL.players).sort((a,b)=>a===PL.current?-1:b===PL.current?1:PL.players[b].saved-PL.players[a].saved);
+const isMed=()=>cur().set.diff==='medium';
+const lkey=(L,med)=>L.key+(med?'-m':'');
+function addPts(n){const c=cur();c.total=Math.max(0,c.total+n);if(c!==GUEST)c.saved=Date.now();saveAll();setWho()}
+function setWho(){const w=$('who');if(w)w.textContent=(PL.current?'👤 '+PL.current+' · ':'')+'★ '+cur().total}
+let flashT=null;function flash(m){const f=$('flash');f.textContent=m;f.classList.add('on');clearTimeout(flashT);flashT=setTimeout(()=>f.classList.remove('on'),3200)}
+function shakeEl(el){if(!el)return;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+window.closeOv=()=>{$('ovs').innerHTML='';if(!S)renderMenu()};
+let pendingReplace=null;
+window.openSave=()=>{pendingReplace=null;const n=PL.current||'';
+ $('ovs').innerHTML=`<div class="overlay"><div class="modal" role="dialog" aria-label="Save"><div class="big" style="animation:none">💾</div><h3>Save your points</h3><p id="saveMsg" style="font-size:16px">${n?`Saving as ${esc(n)}. Someone else? Type a new name.`:'Type your name, then tap Save.'}</p><input id="pname" maxlength="16" autocomplete="off" aria-label="Your name" value="${esc(n)}"><div class="row"><button onclick="closeOv()">Back</button><button class="go" style="margin:0" onclick="doSave()">Save</button></div></div></div>`;
+ const i=$('pname');i.addEventListener('keydown',e=>{if(e.key==='Enter')doSave()});if(!n)setTimeout(()=>i.focus(),60)};
+window.doSave=()=>{const inp=$('pname'),name=inp.value.trim().replace(/\s+/g,' ').slice(0,16);
+ if(!name){shakeEl(inp);inp.focus();return}
+ if(PL.players[name]&&name!==PL.current&&pendingReplace!==name){pendingReplace=name;$('saveMsg').textContent=`There is already a player called ${name}. Tap Save again to put these points in their place, or type a different name.`;return}
+ const c=cur();PL.players[name]={stars:{...c.stars},best:{...c.best},total:c.total,set:{...c.set},saved:Date.now()};
+ if(c===GUEST){GUEST.stars={};GUEST.best={};GUEST.total=0}
+ PL.current=name;saveAll();$('ovs').innerHTML='';setWho();flash(`Saved! Hi, ${name}. Your points will keep saving as you play.`);if(!S)renderMenu()};
+/* grown-up gate: a random grade-6 problem with a whole-number answer */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
+const GATE=[
+ ()=>{const p=pick([15,20,25,30,40,45,60,75]),n=ri(2,9)*20;return[`${p}% of ${n}`,p*n/100]},
+ ()=>{const a=ri(3,19),b=ri(3,9),c=ri(3,9),d=ri(2,9);return[`${a} + ${b} × ${c} − ${d}`,a+b*c-d]},
+ ()=>{const a=ri(12,49),b=ri(12,29);return[`${a} × ${b}`,a*b]},
+ ()=>{const d=ri(11,19),q=ri(21,79);return[`${d*q} ÷ ${d}`,q]},
+ ()=>{const den=pick([4,5,6,8]),num=ri(1,den-1),n=den*ri(6,15);return[`${num}/${den} of ${n}`,num*n/den]},
+ ()=>{const b=2*ri(4,13),h=ri(5,15);return[`Triangle area: base ${b}, height ${h}`,b*h/2]},
+ ()=>{const a=ri(4,9),b=ri(11,25),c=ri(2,6);return[`(${a} + ${b}) × ${c}`,(a+b)*c]}
+];
+let gAns=0,gIn='';
+window.openGate=()=>{const [q,a]=pick(GATE)();gAns=a;gIn='';
+ $('ovs').innerHTML=`<div class="overlay"><div class="modal" role="dialog" aria-label="Grown-up check"><p style="font-size:16px">For grown-ups: solve this to open settings (keyboard works too).</p><h3 id="gq" style="font-size:${q.length>14?26:36}px">${esc(q)}</h3><div class="ans" id="ga"></div><div class="pad" id="pad">${['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div><button style="width:100%" onclick="closeOv()">Back</button></div></div>`;
+ $('pad').addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)gateKey(k)})};
+function gateKey(k){
+ if(k==='⌫')gIn=gIn.slice(0,-1);
+ else if(k==='OK'){if(gIn!==''&&+gIn===gAns){openSettings();return}shakeEl($('ga'));setTimeout(openGate,450);return}
+ else if(gIn.length<6)gIn+=k;
+ $('ga').textContent=gIn;
+}
+document.addEventListener('keydown',e=>{
+ if(!$('pad'))return;
+ let k=null;if(/^[0-9]$/.test(e.key))k=e.key;else if(e.key==='Backspace'||e.key==='Delete')k='⌫';else if(e.key==='Enter')k='OK';
+ else if(e.key==='Escape'){e.preventDefault();closeOv();return}
+ if(k){e.preventDefault();gateKey(k)}
+});
+function openSettings(again){
+ const c=cur(),d=c.set.diff;
+ $('ovs').innerHTML=`<div class="overlay"><div class="modal" role="dialog" aria-label="Settings" style="max-height:92vh;overflow:auto${again?';animation:none':''}"><h3>Settings</h3>
+ <div class="opt"><b>Difficulty${PL.current?' for '+esc(PL.current):''}</b><div class="seg" id="diffseg"><button data-diff="easy" class="${d==='easy'?'on':''}">Easy</button><button data-diff="medium" class="${d==='medium'?'on':''}">Medium 🧮</button></div>
+ <p class="hint">${d==='medium'?'Bigger numbers: each building needs about 10 to 30. Every hour, the player copies each building\'s number into a calculator and adds them up correctly before the power plants unlock.':'Small numbers (1 to 9). The power plants can be changed right away.'}${S?' Changes start with the next game.':''}</p></div>
+ <div class="opt"><b>Players on this device</b><div id="pmg"></div></div>
+ <div class="row">${S?'<button class="go" style="margin:0" onclick="restartLevel()">New game with these settings</button>':''}<button onclick="closeOv()">Done</button></div></div></div>`;
+ $('diffseg').addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.diff;if(!v)return;cur().set.diff=v;if(cur()!==GUEST)cur().saved=Date.now();saveAll();openSettings(true)});
+ const box=$('pmg'),ns=pnames();
+ if(!ns.length){box.innerHTML='<p class="hint" style="margin:0">No saved players yet. Players save with the 💾 Save button.</p>';return}
+ ns.forEach(n=>{const r=document.createElement('div');r.className='prow';r.innerHTML='<span></span><button>Delete</button>';
+  r.querySelector('span').textContent=n+' · ★ '+(PL.players[n].total||0)+(n===PL.current?' (playing now)':'');
+  const b=r.querySelector('button');b.addEventListener('click',()=>{if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to delete';return}
+   delete PL.players[n];if(PL.current===n)PL.current=null;saveAll();setWho();openSettings(true)});
+  box.appendChild(r)});
+}
+window.restartLevel=()=>{$('ovs').innerHTML='';if(S)newGame(S.li)};
 
 function genRandom(L){
  const ev=[];const r=n=>Math.floor(Math.random()*n);let once={},brokenUntil=0,tripUntil=0;
@@ -283,16 +400,16 @@ function baseDemand(id,h){
  }
 }
 const active=h=>S.events.filter(e=>h>=e.at&&h<e.at+(e.dur||1));
-function demand(id,h,fc){let d=baseDemand(id,h);if(d>0&&S.off&&S.off[id])d=Math.max(1,d+S.off[id]);for(const e of active(h)){if(fc&&!FORECAST.has(e.type))continue;if(e.type==='surprise'&&e.load===id)d+=e.amt;if(MODS[e.type]&&MODS[e.type][id])d+=MODS[e.type][id];if(e.type==='game'&&id==='stadium')d=Math.max(d,3)}return d}
+function demand(id,h,fc){const k=K();let d=baseDemand(id,h);if(d>0&&S.off&&S.off[id])d=Math.max(1,d+S.off[id]);if(d>0&&k>1)d=Math.max(d,2)*k+2+((S.noise&&S.noise[id]&&S.noise[id][h])||0);for(const e of active(h)){if(fc&&!FORECAST.has(e.type))continue;if(e.type==='surprise'&&e.load===id)d+=e.amt*k;if(MODS[e.type]&&MODS[e.type][id])d+=MODS[e.type][id]*k;if(e.type==='game'&&id==='stadium')d=Math.max(d,3*k)}return d}
 const broken=(id,h)=>active(h).find(e=>e.line===id&&BREAK.has(e.type));
-const solarOut=h=>{let s=(SUN[h]||0)*(S.L.solarMult||1);const a=active(h);if(a.some(e=>e.type==='eclipse'))return 0;if(a.some(e=>e.type==='cloudy'))s=Math.floor(s/2);return s};
+const solarOut=h=>{let s=(SUN[h]||0)*(S.L.solarMult||1)*K();const a=active(h);if(a.some(e=>e.type==='eclipse'))return 0;if(a.some(e=>e.type==='cloudy'))s=Math.floor(s/2);return s};
 const gasDown=h=>active(h).some(e=>e.type==='gastrip');
 const nucDown=h=>active(h).some(e=>e.type==='jellyfish');
 const on=id=>S.enabled.has(id);
 const loadsOn=()=>S.L.nodes.filter(id=>NODES[id].kind==='load');
 const lineOn=l=>on(l.a)&&on(l.b);
-const B=()=>S.L.battery||{cap:6,rate:2};
-function nucRange(){const n=S.plants.nuclear,mx=S.L.plants.nuclear.max;return [Math.max(0,n.prev-1),Math.min(mx,n.prev+1)]}
+const B=()=>{const b=S.L.battery||{cap:6,rate:2};return {cap:b.cap*K(),rate:b.rate*K()}};
+function nucRange(){const n=S.plants.nuclear,k=K();return [Math.max(0,n.prev-k),Math.min(NMAX(),n.prev+k)]}
 
 function network(h){
  const usable=l=>lineOn(l)&&!broken(l.id,h)&&(!l.sw||S.sw[l.id]);
@@ -325,14 +442,14 @@ function summary(){
  if(on('battery')){if(b.mode==='use')use=Math.min(bc.rate,b.stored,Math.max(0,loadNeed-base));if(b.mode==='charge')chg=Math.min(bc.rate,bc.cap-b.stored,Math.max(0,base-loadNeed))}
  return {N,st,nuc,gas,sol,use,chg,base,made:base+use,need:loadNeed+chg};
 }
-const gasMax=()=>S.L.plants.gas.max;
+const gasMax=()=>S.L.plants.gas.max*K()+(S.med?5*loadsOn().length:0);
 function nucWarn(){
  if(!on('nuclear'))return null;
- const L=S.L,mx=L.plants.nuclear.max,[lo,hi]=nucRange(),cur=S.plants.nuclear.out,bc=B();
+ const L=S.L,mx=NMAX(),st=K(),[lo,hi]=nucRange(),cur=S.plants.nuclear.out,bc=B();
  for(let k=1;k<=3&&S.h+k<=L.end;k++){
   const hh=S.h+k,need=loadsOn().reduce((a,id)=>a+demand(id,hh,true),0),sol=on('solar')?solarOut(hh):0,bat=on('battery')?bc.rate:0;
-  if(need>Math.min(mx,cur+k)+(on('gas')?L.plants.gas.max:0)+sol+bat&&cur<hi)return 'up';
-  if(Math.max(0,cur-k)+sol-bat>need&&cur>lo)return 'down';
+  if(need>Math.min(mx,cur+k*st)+(on('gas')?gasMax():0)+sol+bat&&cur<hi)return 'up';
+  if(Math.max(0,cur-k*st)+sol-bat>need&&cur>lo)return 'down';
  }
  return null;
 }
@@ -343,17 +460,18 @@ function solved(sm){
 
 function vary(L){
  const loads=L.nodes.filter(id=>BASE_NODES[id].kind==='load'),r=n=>Math.floor(Math.random()*n),ns=L.plants.nuclear;
- for(let t=0;t<80;t++){
+ for(let t=0;t<(S.med?160:80);t++){
   const sh=[...loads];for(let i=sh.length-1;i>0;i--){const j=r(i+1);[sh[i],sh[j]]=[sh[j],sh[i]]}
   const perm={};loads.forEach((slot,i)=>perm[slot]=sh[i]);
   const capd={};BASE_LINES.forEach(l=>{if(l.cap)capd[l.id]=r(3)-1});
-  S.off={};loads.forEach(id=>S.off[id]=r(3)-1);
-  const n=Math.max(0,Math.min(ns.max,ns.start+r(3)-1));S.plants.nuclear.out=S.plants.nuclear.prev=n;
+  S.off={};loads.forEach(id=>S.off[id]=S.med?r(2):r(3)-1);
+  S.noise={};if(S.med)loads.forEach(id=>{S.noise[id]={};for(let h=L.start;h<=L.end;h++)S.noise[id][h]=r(4)});
+  const k=K(),n=Math.max(0,Math.min(ns.max*k,ns.start*k+(r(3)-1)*k));S.plants.nuclear.out=S.plants.nuclear.prev=n;
   if(L.random)S.events=genRandom(L);
   buildMap(perm,capd);
   if(feasible())return;
  }
- buildMap({},{});S.off={};S.plants.nuclear.out=S.plants.nuclear.prev=ns.start;
+ buildMap({},{});S.off={};S.noise={};S.plants.nuclear.out=S.plants.nuclear.prev=ns.start*K();
  if(L.random){for(let t=0;t<40;t++){S.events=genRandom(L);if(feasible())break}}
 }
 function feasible(){
@@ -364,49 +482,56 @@ function feasible(){
   if(!ok){S.sw=save;return false}
  }
  S.sw=save;
- const P=L.plants,bc=B(),hasB=on('battery');
- let st=new Set([S.plants.nuclear.out+','+(hasB?S.plants.battery.stored:0)]);
+ const bc=B(),hasB=on('battery'),k=K(),NM=NMAX(),M=10000;
+ let st=new Set([S.plants.nuclear.out*M+(hasB?S.plants.battery.stored:0)]);
  for(let h=L.start;h<=L.end;h++){
-  const need=loadsOn().reduce((a,id)=>a+demand(id,h),0),sol=on('solar')?solarOut(h):0,nd=nucDown(h),gm=on('gas')&&!gasDown(h)?P.gas.max:0,nx=new Set();
-  for(const k of st){const [prev,sto]=k.split(',').map(Number);
-   for(let n=Math.max(0,prev-1);n<=Math.min(P.nuclear.max,prev+1);n++)for(let g=0;g<=gm;g++){const b0=(nd?0:n)+g+sol;
-    for(const m of hasB?['off','use','charge']:['off']){const use=m==='use'?Math.min(bc.rate,sto,Math.max(0,need-b0)):0,chg=m==='charge'?Math.min(bc.rate,bc.cap-sto,Math.max(0,b0-need)):0;
-     if(b0+use===need+chg)nx.add(n+','+(sto+chg-use))}}}
+  const need=loadsOn().reduce((a,id)=>a+demand(id,h),0),sol=on('solar')?solarOut(h):0,nd=nucDown(h),gm=on('gas')&&!gasDown(h)?gasMax():0,nx=new Set();
+  for(const key of st){const prev=Math.floor(key/M),sto=key%M;
+   for(let n=Math.max(0,prev-k);n<=Math.min(NM,prev+k);n++){const fixed=(nd?0:n)+sol,g0=need-fixed;
+    if(g0>=0&&g0<=gm)nx.add(n*M+sto);
+    if(hasB){const u=Math.min(bc.rate,sto);for(let x=1;x<=u;x++){const g=g0-x;if(g>=0&&g<=gm)nx.add(n*M+sto-x)}
+     const c=Math.min(bc.rate,bc.cap-sto);for(let x=1;x<=c;x++){const g=g0+x;if(g>=0&&g<=gm)nx.add(n*M+sto+x)}}}}
   if(!nx.size)return false;st=nx;
  }
  return true;
 }
 function newGame(i){
- const L=LEVELS[i];
- S={li:i,L,h:L.start,events:L.random?genRandom(L):L.events.map(e=>({...e})),enabled:new Set(L.nodes),sw:{},paused:new Set(),
-  plants:{nuclear:{out:L.plants.nuclear.start,prev:L.plants.nuclear.start},gas:{out:0},battery:{mode:'off',stored:L.battery?L.battery.start:0}},
+ const L=LEVELS[i],med=isMed(),k0=med?4:1;
+ S={li:i,L,med,h:L.start,events:L.random?genRandom(L):L.events.map(e=>({...e})),enabled:new Set(L.nodes),sw:{},paused:new Set(),
+  plants:{nuclear:{out:L.plants.nuclear.start*k0,prev:L.plants.nuclear.start*k0},gas:{out:0},battery:{mode:'off',stored:L.battery?L.battery.start*k0:0}},calcOK:!med,
   phase:'plan',result:null,log:[],cost:0,hintUsed:{},hold:false,hint:false,ang:0,holdUntil:0,modal:{...L.intro,intro:true}};
  vary(L);
  LINES.forEach(l=>{if(l.sw)S.sw[l.id]=l.def});
  S.score=0;S.streak=0;S.max=0;
  for(let h=L.start,k=1;h<=L.end;h++,k++)S.max+=10*loadsOn().reduce((a,id)=>a+demand(id,h),0)+25*Math.min(k,5);
- app.innerHTML=`<header><h1>Keep the Lights On!<small>${L.e} ${L.name}</small></h1><span class="streak" id="stk"></span><div class="score"><span class="sc" id="scn">0<small>pts</small></span><div class="sbar" aria-label="Score progress"><div id="sfill"></div><i style="left:50%">★</i><i style="left:80%">★</i><i style="left:100%">★</i></div></div><button onclick="menu()">Menu</button></header>
- <div class="mapscroll"><div class="mapin" id="mapin"><div id="base"></div><svg id="fx" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg><div id="hint"></div><div id="toasts"></div></div></div>
+ app.innerHTML=`<header><h1>Keep the Lights On!<small>${L.e} ${L.name}${med?' · Medium 🧮':''}</small></h1><span class="who" id="who"></span><span class="streak" id="stk"></span><div class="score"><span class="sc" id="scn">0<small>pts</small></span><div class="sbar" aria-label="Score progress"><div id="sfill"></div><i style="left:50%">★</i><i style="left:80%">★</i><i style="left:100%">★</i></div></div><button class="hb" onclick="openSave()">💾 Save</button><button class="hb" onclick="openGate()" aria-label="Grown-up settings">⚙️</button><button class="hb" onclick="menu()">Menu</button></header>
+ <div class="mapscroll"><div class="mapin" id="mapin"><div id="base"></div><svg id="fx" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg><div id="hint"></div><div id="toasts"></div><div id="calc" aria-live="polite"></div><div id="ended" aria-live="polite"></div></div></div>
  <div class="bar" id="bar"></div><div id="modal"></div>`;
  const base=$('base');
  base.addEventListener('click',onMapClick);
- base.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onMapClick(e)}});
+ base.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const t=e.target.closest('[data-act]');if(t&&STEP.has(t.dataset.act)){stepAct(t.dataset.act);return}onMapClick(e)}});
+ base.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-act]');if(!t||!STEP.has(t.dataset.act)||S.phase!=='plan'||S.modal)return;e.preventDefault();const a=t.dataset.act;stepAct(a);let n=0;clearTimeout(holdT);const go=()=>{stepAct(a);n++;holdT=setTimeout(go,n>8?45:110)};holdT=setTimeout(go,380)});
+ setWho();
  startHour();
 }
+let holdT=null;const STEP=new Set(['nuc+','nuc-','gas+','gas-']);
+const stopHold=()=>{clearTimeout(holdT);holdT=null};window.addEventListener('pointerup',stopHold);window.addEventListener('pointercancel',stopHold);window.addEventListener('blur',stopHold);
+function stepAct(a){if(!S||S.phase!=='plan'||S.modal||(S.med&&!S.calcOK))return stopHold();const P=S.plants;
+ if(a==='nuc+'||a==='nuc-'){const [lo,hi]=nucRange();if(nucDown(S.h))return stopHold();P.nuclear.out=Math.max(lo,Math.min(hi,P.nuclear.out+(a==='nuc+'?1:-1)))}
+ if(a==='gas+'||a==='gas-'){if(gasDown(S.h))return stopHold();P.gas.out=Math.max(0,Math.min(gasMax(),P.gas.out+(a==='gas+'?1:-1)))}
+ render()}
 function onMapClick(e){
  if(S.modal)return;
  const t=e.target.closest('[data-act],[data-sw],[data-load]');if(!t)return;
- if(S.phase==='report'&&t.dataset.act==='next'){advance();return}
  if(S.phase!=='plan')return;
  const P=S.plants;
  if(t.dataset.sw){const id=t.dataset.sw;if(!broken(id,S.h))S.sw[id]=!S.sw[id]}
  else if(t.dataset.load){const id=t.dataset.load;S.paused.has(id)?S.paused.delete(id):S.paused.add(id)}
  else{
   const a=t.dataset.act;
-  if(a==='nuc+'||a==='nuc-'){const [lo,hi]=nucRange();P.nuclear.out=Math.max(lo,Math.min(hi,P.nuclear.out+(a==='nuc+'?1:-1)))}
-  if(a==='gas+'||a==='gas-')P.gas.out=Math.max(0,Math.min(gasMax(),P.gas.out+(a==='gas+'?1:-1)));
-  if(a.startsWith('bat:'))P.battery.mode=a.slice(4);
-  if(a==='hint'){S.hint=!S.hint;if(S.hint&&!S.hintUsed[S.h]){S.hintUsed[S.h]=1;const f=S.score;S.score=Math.max(0,S.score-15);fx(bigText(GX+160,190,'−15',30,'#fca5a5'),1400);countUp(f,S.score)}}
+  if(STEP.has(a))return;
+  if(a.startsWith('bat:')){if(S.med&&!S.calcOK)return;P.battery.mode=a.slice(4)}
+  if(a==='hint'){S.hint=!S.hint;if(S.hint&&!S.hintUsed[S.h]){S.hintUsed[S.h]=1;const f=S.score;S.score=Math.max(0,S.score-15);addPts(-15);fx(bigText(GX+160,190,'−15',30,'#fca5a5'),1400);countUp(f,S.score)}}
   if(a==='run'){doRun();return}
  }
  render();
@@ -415,11 +540,11 @@ function startHour(){
  const evs=S.events.filter(e=>e.at===S.h);
  evs.forEach((e,i)=>setTimeout(()=>{toast(e);fxEvent(e)},i*700));
  S.holdUntil=Date.now()+(evs.length?1500+evs.length*700:300);
- S.hourT0=S.holdUntil;S.solvedAt=null;S.newHour=true;render();S.newHour=false;
+ S.calcOK=!S.med;S.calcTries=0;S.newHour=true;render();S.newHour=false;renderCalc();
 }
 function doRun(){
  if(S.phase!=='plan')return;
- const res=resolve();S.result=res;S.log.push(res);S.phase='report';S.hint=false;
+ const res=resolve();S.result=res;S.log.push(res);S.phase='report';S.hint=false;$('toasts').innerHTML='';renderCalc();
  render();fxHourDone(res);
 }
 function resolve(){
@@ -442,7 +567,7 @@ function resolve(){
  const lost=S.streak>=2&&!res.perfect;
  S.streak=res.perfect?S.streak+1:0;res.streak=S.streak;res.lostStreak=lost;
  res.pts=10*Object.values(res.loads).filter(x=>x.s==='lit').reduce((a,x)=>a+x.d,0)+(res.perfect?25*Math.min(S.streak,5):0);
- res.from=S.score;S.score+=res.pts;
+ res.from=S.score;S.score+=res.pts;addPts(res.pts);
  return res;
 }
 function advance(){
@@ -456,12 +581,48 @@ function finish(){
  const tot=S.log.reduce((a,r)=>a+r.total,0),lit=S.log.reduce((a,r)=>a+r.lit,0);
  const pct=tot?Math.round(100*lit/tot):100,wob=S.log.filter(r=>r.wobble).length,hosp=S.log.every(r=>r.hosp);
  const r=S.score/S.max,stars=r>=1?3:r>=.8?2:r>=.5?1:0;
- STARS[S.L.key]=Math.max(STARS[S.L.key]||0,stars);const nb=S.score>(BEST[S.L.key]||0);if(nb)BEST[S.L.key]=S.score;saveStars();
+ const P=cur(),key=lkey(S.L,S.med);P.stars[key]=Math.max(P.stars[key]||0,stars);const nb=S.score>(P.best[key]||0);if(nb)P.best[key]=S.score;if(P!==GUEST)P.saved=Date.now();saveAll();
  S.phase='done';S.modal={end:true,stars,pct,wob,hosp,best:nb};render();
 }
 window.closeModal=()=>{S.modal=null;S.holdUntil=Math.max(S.holdUntil,Date.now()+300);S.hourT0=S.holdUntil;render()};
-window.menu=()=>{S=null;renderMenu()};
+window.menu=()=>{stopHold();S=null;renderMenu()};
 window.play=i=>newGame(i);
+
+/* ---------- medium: demand calculator ---------- */
+const calcRows=()=>loadsOn().filter(id=>demand(id,S.h)>0).sort((a,b)=>NODES[a].y-NODES[b].y);
+function renderCalc(){
+ const el=$('calc');if(!el)return;
+ if(!S.med||S.calcOK||S.phase!=='plan'){el.className='';el.innerHTML='';return}
+ const rows=calcRows();el.className='show';
+ el.innerHTML=`<div class="ch">🧮 What does the town need?</div><p>Copy each building's ⚡ number from the map, then add them up. Then you can set your power plants.</p>`+
+  rows.map((id,i)=>`<label class="cr"><i>${i===rows.length-1&&rows.length>1?'+':''}</i><span title="${NODES[id].name}">${NODES[id].emoji}</span><input inputmode="numeric" autocomplete="off" maxlength="3" data-row="${id}" aria-label="${NODES[id].name} needs"></label>`).join('')+
+  `<div class="cline"></div><label class="cr tot"><i>=</i><span>Total</span><input inputmode="numeric" autocomplete="off" maxlength="3" data-row="total" aria-label="Total the town needs"></label><div class="cmsg" id="cmsg"></div><button class="go" id="ccheck">Check ✓</button>`;
+ const ins=[...el.querySelectorAll('input')];
+ ins.forEach((inp,i)=>{inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,3);inp.classList.remove('ok','bad')});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(i<ins.length-1)ins[i+1].focus();else checkCalc()}})});
+ $('ccheck').addEventListener('click',checkCalc);
+}
+function checkCalc(){
+ const el=$('calc'),rows=calcRows();S.calcTries++;let rowsOK=true;
+ for(const id of rows){const i=el.querySelector(`[data-row="${id}"]`),ok=i.value!==''&&+i.value===demand(id,S.h);i.classList.toggle('ok',ok);i.classList.toggle('bad',!ok);if(!ok)rowsOK=false}
+ const tot=rows.reduce((a,id)=>a+demand(id,S.h),0),ti=el.querySelector('[data-row="total"]'),tOK=rowsOK&&ti.value!==''&&+ti.value===tot;
+ ti.classList.toggle('ok',tOK);ti.classList.toggle('bad',rowsOK&&!tOK);
+ if(!rowsOK){$('cmsg').textContent='Some numbers don\'t match the map. Look again!';shakeEl(el);return}
+ if(!tOK){$('cmsg').textContent='The numbers are right. Check your adding!';shakeEl(ti);return}
+ S.calcOK=true;const bonus=S.calcTries===1?20:0;
+ if(bonus){const f=S.score;S.score+=bonus;addPts(bonus);countUp(f,S.score)}
+ fx(bigText(GX,330,bonus?`🧮 Correct! +${bonus}`:'🧮 Correct!',40,'#4ade80'),1600);
+ renderCalc();render();
+}
+function renderEnded(){
+ const el=$('ended');if(!el)return;
+ if(S.phase!=='report'){el.className='';el.innerHTML='';return}
+ const R=S.result,last=S.h>=S.L.end;
+ const how=R.perfect?'🎉 Perfect hour!':R.lit<R.total?'Some lights went out':R.gap>0?`${R.gap} ⚡ too much`:R.gap<0?`Short by ${-R.gap} ⚡`:'Not balanced';
+ el.className='show';
+ el.innerHTML=`<div><div class="et">⏰ ${fmt(R.h)} is over!</div><div class="es">${how} · +${R.pts} pts</div></div><button class="go" id="nextBtn">${last?'See how you did 🏁':`On to ${fmt(R.h+1)} ▶`}</button>`;
+ const nb=$('nextBtn');nb.addEventListener('click',()=>advance());setTimeout(()=>{if(nb.isConnected)nb.focus({preventScroll:true})},500);
+}
 
 /* ---------- effects ---------- */
 function fx(svg,ms){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=svg;$('fx').appendChild(g);setTimeout(()=>g.remove(),ms)}
@@ -556,17 +717,18 @@ function renderMap(sm){
   if(l.plant){f={nuclear:sm.nuc,gas:sm.gas,solar:sm.sol,battery:sm.use||sm.chg}[l.a];if(l.a==='battery'&&sm.chg){p1=Bn;p2={x:ax,y:A.y}}else p1={x:ax,y:A.y}}
   else{f=N.flows[l.id]||0;const pa=N.parent[l.a];if(pa&&pa.line===l.id){p1=Bn;p2=A}}
   if(!show)f=0;
-  const over=show&&N.over.has(l.id),cw=l.plant?14:4+l.cap*2.4;
+  const kk=K(),ck=CAPK(),over=show&&N.over.has(l.id),cw=l.plant?14:4+(l.cap/ck)*2.4;
   const base=br?'stroke="#dc2626" stroke-dasharray="12 8" stroke-width="7"':!closed?'stroke="#64748b" stroke-dasharray="4 9" stroke-width="6"':`stroke="#334155" stroke-width="${cw}"`;
   if(l.sw&&!br)s+=`<line class="clk" data-sw="${l.id}" x1="${A.x}" y1="${A.y}" x2="${Bn.x}" y2="${Bn.y}" stroke="transparent" stroke-width="32"/>`;
   s+=`<line x1="${ax}" y1="${A.y}" x2="${Bn.x}" y2="${Bn.y}" ${base} stroke-linecap="round" pointer-events="none"/>`;
-  const fw=l.plant?4+Math.min(f,9)*1.1:over?cw:Math.max(3,(cw-5)*Math.min(1,f/l.cap));
+  const fw=l.plant?4+Math.min(f/kk,9)*1.1:over?cw:Math.max(3,(cw-5)*Math.min(1,f/l.cap));
   if(f>0&&closed&&!br)s+=`<line class="${over?'flow over':'flow'}" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${over?'#ef4444':'#facc15'}" stroke-width="${fw}" stroke-linecap="round" pointer-events="none"/>`;
   if(!l.plant&&!br&&closed){
-   const [px,py]=at(l,.35),n=l.cap,bw=9,w=n*(bw+2)+8,x0=px-w/2,full=f>=l.cap;
+   const [px,py]=at(l,.35),n=l.cap/ck,bw=9,w=n*(bw+2)+8,x0=px-w/2,full=f>=l.cap,fc=over?'#ef4444':full?'#f59e0b':'#facc15';
    s+=`<g pointer-events="none"><rect x="${x0}" y="${py-12}" width="${w}" height="24" rx="8" fill="#fff" stroke="${over?'#dc2626':'#1d2b4a'}" stroke-width="${over?4:2}"/>`;
-   for(let i=0;i<n;i++)s+=`<rect x="${x0+5+i*(bw+2)}" y="${py-7}" width="${bw}" height="14" rx="2" fill="${i<f?(over?'#ef4444':full?'#f59e0b':'#facc15'):'#e2e8f0'}"/>`;
-   for(let i=0;i<Math.min(f-n,6);i++)s+=`<rect class="bob" x="${x0+w+3+i*(bw+2)}" y="${py-7}" width="${bw}" height="14" rx="2" fill="#ef4444" stroke="#7f1d1d"/>`;
+   for(let i=0;i<n;i++){const amt=Math.max(0,Math.min(ck,f-i*ck))/ck;s+=`<rect x="${x0+5+i*(bw+2)}" y="${py-7}" width="${bw}" height="14" rx="2" fill="#e2e8f0"/>`+(amt>0?`<rect x="${x0+5+i*(bw+2)}" y="${py-7}" width="${bw*amt}" height="14" rx="2" fill="${fc}"/>`:'')}
+   for(let i=0;i<Math.min(Math.ceil((f-l.cap)/ck),6);i++)s+=`<rect class="bob" x="${x0+w+3+i*(bw+2)}" y="${py-7}" width="${bw}" height="14" rx="2" fill="#ef4444" stroke="#7f1d1d"/>`;
+   if(ck>1)s+=`<text x="${px}" y="${py+25}" text-anchor="middle" font-size="12" font-weight="800" fill="#1d2b4a" stroke="#fff" stroke-width="3" paint-order="stroke">max ${l.cap}</text>`;
    s+=`</g>`;
    if(over)s+=emo(px,py-28,'🔥',26,'bob','pointer-events="none"');
   }
@@ -594,28 +756,29 @@ function renderMap(sm){
  return s+`</svg>`;
 }
 function plantSVG(id,sm,act){
- const n=NODES[id],{x,y}=n,h=S.h,P=S.plants;let s='';
+ const n=NODES[id],{x,y}=n,h=S.h,P=S.plants,lock=S.med&&!S.calcOK&&S.phase==='plan';let s='';
  const down=(id==='gas'&&gasDown(h))||(id==='nuclear'&&nucDown(h));
  const out={nuclear:sm.nuc,gas:sm.gas,solar:sm.sol}[id];
  if(id==='gas'&&out>0)for(let i=0;i<3;i++)s+=`<circle class="puff" style="animation-delay:${i*.8}s" cx="${x+18}" cy="${y-42}" r="10" fill="#94a3b8"/>`;
  if(id==='nuclear'&&out>0)for(let i=0;i<3;i++)s+=`<circle class="puff" style="animation-delay:${i*.8}s" cx="${x-14}" cy="${y-42}" r="10" fill="#fff"/>`;
  s+=`<g class="${down?'dark':''}"><rect x="${x-38}" y="${y-38}" width="76" height="76" rx="18" fill="${n.fill}" stroke="#1d2b4a" stroke-width="3"/>${emo(x,y+3,n.emoji,42,id==='solar'&&out>0?'spin':'')}</g>`;
- s=`<g><title>${n.name}</title>`+s+`<rect x="${x-34}" y="${y-58}" width="68" height="18" rx="9" fill="#1d2b4a"/><text x="${x}" y="${y-45}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${n.name.split(' ')[1]==='Battery'?'Battery':n.name.split(' ')[0]}</text>`;
+ s=`<g opacity="${lock&&id!=='solar'?.45:1}"><title>${n.name}${lock&&id!=='solar'?' (locked until the calculator is done)':''}</title>`+s+`<rect x="${x-34}" y="${y-58}" width="68" height="18" rx="9" fill="#1d2b4a"/><text x="${x}" y="${y-45}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${n.name.split(' ')[1]==='Battery'?'Battery':n.name.split(' ')[0]}</text>`;
  if(down)s+=emo(x+30,y+26,id==='nuclear'?'🪼':'🔧',32,'bob');
  if(id==='solar'){const a=act.find(e=>e.type==='cloudy'||e.type==='eclipse');if(a)s+=emo(x,y-4,EV[a.type].e,56,'bob');
   s+=`<rect x="${x-26}" y="${y+48}" width="52" height="32" rx="16" fill="#fff" stroke="#1d2b4a" stroke-width="3"/><text x="${x}" y="${y+71}" text-anchor="middle" font-size="22" font-weight="800">${out}</text>`}
  if(id==='nuclear'||id==='gas'){
   const isN=id==='nuclear',[lo,hi]=isN?nucRange():[0,gasMax()],v=isN?P.nuclear.out:P.gas.out,k=isN?'nuc':'gas';
-  s+=btn(x-52,y+64,21,k+'-','−','#fff',28,down||v<=lo,`${n.name} down`)+btn(x+52,y+64,21,k+'+','+','#fff',28,down||v>=hi,`${n.name} up`);
+  s+=btn(x-52,y+64,21,k+'-','−','#fff',28,lock||down||v<=lo,`${n.name} down`)+btn(x+52,y+64,21,k+'+','+','#fff',28,lock||down||v>=hi,`${n.name} up`);
   s+=`<text x="${x}" y="${y+74}" text-anchor="middle" font-size="30" font-weight="800" fill="#1d2b4a" stroke="#fffaf0" stroke-width="6" paint-order="stroke">${down?0:v}</text>`;
   s+=isN?emo(x-46,y-36,'🐌',22,''):`<text x="${x+50}" y="${y-30}" text-anchor="middle" font-size="14" font-weight="800" fill="#1d2b4a" stroke="#fffaf0" stroke-width="4" paint-order="stroke">🪙3</text>`;
   if(isN&&S.hint){const w=nucWarn();if(w)s+=emo(x+64,y-6,w==='up'?'⏫':'⏬',36,'bob')}
  }
  if(id==='battery'){
   const bc=B(),b=P.battery;
-  for(let i=0;i<bc.cap;i++)s+=`<rect x="${x+44}" y="${y+30-i*(68/bc.cap)}" width="16" height="${68/bc.cap-2}" rx="2" fill="${i<b.stored?'#16a34a':'#fff'}" stroke="#1d2b4a" stroke-width="1.5"/>`;
+  const kb=K(),nc=bc.cap/kb;for(let i=0;i<nc;i++)s+=`<rect x="${x+44}" y="${y+30-i*(68/nc)}" width="16" height="${68/nc-2}" rx="2" fill="${i<Math.round(b.stored/kb)?'#16a34a':'#fff'}" stroke="#1d2b4a" stroke-width="1.5"/>`;
+  s+=`<text x="${x+52}" y="${y-42}" text-anchor="middle" font-size="14" font-weight="800" fill="#1d2b4a" stroke="#fffaf0" stroke-width="4" paint-order="stroke">${b.stored}/${bc.cap}</text>`;
   if(S.phase!=='plan'&&(sm.use||sm.chg))s+=`<text x="${x-58}" y="${y+6}" text-anchor="middle" font-size="18" font-weight="800" fill="${sm.use?'#16a34a':'#2563eb'}" stroke="#fffaf0" stroke-width="4" paint-order="stroke">${sm.use?'+'+sm.use:'−'+sm.chg}</text>`;
-  [['charge','⬇',-50,'charge battery'],['off','❚❚',0,'battery off'],['use','⬆',50,'use battery']].forEach(([m,l,dx,a])=>s+=btn(x+dx,y+64,19,'bat:'+m,l,b.mode===m?'#facc15':'#fff',20,false,a));
+  [['charge','⬇',-50,'charge battery'],['off','❚❚',0,'battery off'],['use','⬆',50,'use battery']].forEach(([m,l,dx,a])=>s+=btn(x+dx,y+64,19,'bat:'+m,l,b.mode===m?'#facc15':'#fff',20,lock,a));
  }
  return s+'</g>';
 }
@@ -632,7 +795,7 @@ function hourGoal(sm){
 }
 function scaleSVG(sm){
  const R=S.phase==='report'?S.result:null,cx=150,cy=82;
- const townNeed=Object.values(sm.st).filter(x=>x.s!=='paused').reduce((a,x)=>a+x.d,0);
+ const tn=Object.values(sm.st).filter(x=>x.s!=='paused').reduce((a,x)=>a+x.d,0),townNeed=S.calcOK?tn:'?';
  S.nextAng=R?Math.max(-9,Math.min(9,(R.need-R.made)*3)):0;
  const face=R?(R.perfect?'🤩':R.gap?'😬':'😕'):'🤔';
  return `<svg class="scale" viewBox="0 0 300 120" role="img" aria-label="Power made ${R?R.made:'unknown'}, needed ${R?R.need:townNeed}">
@@ -648,7 +811,7 @@ function hud(sm){
  const cx=GX,cy=132,R=S.phase==='report'?S.result:null;
  const townNeed=Object.values(sm.st).filter(x=>x.s!=='paused').reduce((a,x)=>a+x.d,0);
  const title=R?(R.perfect?'Perfect match!':R.gap<0?`Too little! Short by ${-R.gap} ⚡`:R.gap>0?`Too much! ${R.gap} ⚡ extra`:'Power couldn\'t reach everyone!'):hourGoal(sm);
- const pot=R?R.pts:10*townNeed+25*Math.min(S.streak+1,5);
+ const pot=R?R.pts:S.calcOK?10*townNeed+25*Math.min(S.streak+1,5):'?';
  let s=`<g class="${S.newHour?'goalin':''}"><rect x="${cx-185}" y="6" width="370" height="94" rx="22" fill="#fffaf0" stroke="#1d2b4a" stroke-width="4"/>`;
  s+=`<rect x="${cx-185}" y="6" width="370" height="40" rx="22" fill="${R?(R.perfect?'#16a34a':'#dc2626'):'#1d2b4a'}"/><rect x="${cx-185}" y="30" width="370" height="16" fill="${R?(R.perfect?'#16a34a':'#dc2626'):'#1d2b4a'}"/>`;
  s+=`<text x="${cx}" y="34" text-anchor="middle" font-size="19" font-weight="800" fill="${R?'#fff':'#fde047'}">${R?(R.perfect?'🎉 ':'⚠️ '):'🎯 '}${title}</text>`;
@@ -660,8 +823,7 @@ function hud(sm){
  s+=`</g>`;
  s+=btn(cx+125,128,19,'hint','💡',S.hint?'#facc15':'#fff',17,S.phase!=='plan','hint, costs 15 points');
  if(S.phase==='plan')s+=`<g class="clk" data-act="run" tabindex="0" role="button" aria-label="Run this hour"><rect x="${cx-80}" y="107" width="160" height="42" rx="21" fill="#facc15" stroke="#1d2b4a" stroke-width="4"/><text x="${cx}" y="135" text-anchor="middle" font-size="21" font-weight="800">RUN ⚡</text></g>`;
- if(R)s+=`<g class="clk" data-act="next" tabindex="0" role="button" aria-label="Next hour"><rect x="${cx-90}" y="107" width="180" height="42" rx="21" fill="#fff" stroke="#1d2b4a" stroke-width="4"/><text x="${cx}" y="135" text-anchor="middle" font-size="19" font-weight="800">${S.h>=S.L.end?'Finish 🏁':'Next hour ▶'}</text></g>`;
- return s;
+  return s;
 }
 function tips(sm){
  const t=[];
@@ -688,26 +850,34 @@ function render(){
  for(const hh of hrs){const d=dAt(hh),r=S.log.find(x=>x.h===hh),cur=hh===S.h,sol=on('solar')?solarOut(hh):0;
   const col=r?(r.perfect?'#4ade80':r.lit===r.total?'#fde047':'#f87171'):cur?'#f59e0b':'#fdba74';
   const ic=active(hh).filter(e=>FORECAST.has(e.type)||(hh<=S.h&&e.at<=S.h)).map(e=>EV[e.type].e).filter((v,i,a)=>a.indexOf(v)===i).join('');
-  ch+=`<div class="hc${cur?' now':''}${r?' done':''}" title="${fmt(hh)}: needs ${d}"><span class="ic">${ic}</span><div class="col">${sol?`<i class="sun" style="height:${100*sol/mxd}%"></i>`:''}<i class="dm" style="height:${100*d/mxd}%;background:${col}"><b>${d}</b></i></div><span class="hl">${fmt(hh).replace(' ','').toLowerCase()}</span></div>`}
+  ch+=`<div class="hc${cur?' now':''}${r?' done':''}" title="${fmt(hh)}: needs ${d}"><span class="ic">${ic}</span><div class="col">${sol?`<i class="sun" style="height:${100*sol/mxd}%"></i>`:''}<i class="dm" style="height:${100*d/mxd}%;background:${col}"><b>${S.med&&!r&&(hh>S.h||!S.calcOK)?(cur?'?':''):d}</b></i></div><span class="hl">${fmt(hh).replace(' ','').toLowerCase()}</span></div>`}
  $('bar').innerHTML=`${scaleSVG(sm)}<div class="chart"><div class="cl"><b>Power needed</b><span><i style="background:#fdba74"></i>forecast</span>${on('solar')?'<span><i style="background:#fde047;opacity:.6"></i>sun</span>':''}<span><i style="background:#4ade80"></i>perfect</span></div><div class="hrs">${ch}</div></div>`;
  {const b2=$('beam');requestAnimationFrame(()=>requestAnimationFrame(()=>{if(b2)b2.style.transform=`rotate(${S.nextAng}deg)`;S.ang=S.nextAng}))}
  $('modal').innerHTML=renderModal();
+ renderEnded();setWho();
 }
 function renderModal(){
  const m=S.modal;if(!m)return '';
  if(m.end){const nxt=S.li+1<LEVELS.length;
   return `<div class="overlay"><div class="modal" role="dialog" aria-label="Shift over"><div class="big">${m.stars===3?'🏆':m.stars?'🎉':'🐿️'}</div><h3>Shift over!</h3>
   <div class="stars">${[0,1,2].map(i=>`<span style="animation-delay:${.2+i*.25}s;color:${i<m.stars?'#eab308':'#cbd5e1'}">★</span>`).join('')}</div>
-  <p>💡 <b>${m.pct}%</b> lit${S.enabled.has('hospital')?` · 🏥 ${m.hosp?'✅':'❌'}`:''} · 〰️ ${m.wob?m.wob+' wobble'+(m.wob>1?'s':''):'✅'} · 🪙 ${S.cost}</p><p style="font-size:22px"><b>${S.score}</b> pts${m.best?' · 🏆 New best!':` · best ${BEST[S.L.key]}`}</p>
+  <p>💡 <b>${m.pct}%</b> lit${S.enabled.has('hospital')?` · 🏥 ${m.hosp?'✅':'❌'}`:''} · 〰️ ${m.wob?m.wob+' wobble'+(m.wob>1?'s':''):'✅'} · 🪙 ${S.cost}</p><p style="font-size:22px"><b>${S.score}</b> pts${m.best?' · 🏆 New best!':` · best ${cur().best[lkey(S.L,S.med)]}`}</p>
   ${m.stars<3?'<p style="font-size:14px">⭐⭐⭐ = every light on, every hour, no wobbles</p>':''}
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button onclick="play(${S.li})">↻ Again</button>${nxt?`<button class="go" style="margin:0" onclick="play(${S.li+1})">Next ▶</button>`:''}<button onclick="menu()">Menu</button></div></div></div>`}
- return `<div class="overlay"><div class="modal" role="dialog" aria-label="${esc(m.t)}"><div class="big">${m.e}</div><h3>${esc(m.t)}</h3><p>${esc(m.p)}</p><details><summary>💡 Real fact</summary>${esc(m.f)}</details><button class="go" onclick="closeModal()" autofocus>Go!</button></div></div>`;
+ return `<div class="overlay"><div class="modal" role="dialog" aria-label="${esc(m.t)}"><div class="big">${m.e}</div><h3>${esc(m.t)}</h3><p>${esc(m.p)}</p>${S.med?'<p class="medp">🧮 Medium: each hour, first add up what the town needs in the calculator. Get it right the first time for +20.</p>':''}<details><summary>💡 Real fact</summary>${esc(m.f)}</details><button class="go" onclick="closeModal()" autofocus>Go!</button></div></div>`;
 }
 function renderMenu(){
- app.innerHTML=`<header><h1>Keep the Lights On! <small>A power grid puzzle game</small></h1></header>
+ const c=cur(),med=isMed(),ns=pnames();
+ app.innerHTML=`<header><h1>Keep the Lights On! <small>A power grid puzzle game</small></h1><span class="who" id="who"></span><button class="hb" onclick="openSave()">💾 Save</button><button class="hb" onclick="openGate()" aria-label="Grown-up settings">⚙️</button></header>
  <div class="menu"><h2>🐿️ Nutsy is loose and the town needs power!</h2>
  <p style="max-width:60ch;font-size:18px">Level the ⚖️ scale, keep every building lit, and fix the chaos. Add up what the town needs, set your plants to match it exactly, then press RUN to find out if you got it right. Every 💡 hint costs 15 points. The town is a little different every game!</p>
- <div class="lv">${LEVELS.map((L,i)=>`<button onclick="play(${i})"><span class="le">${L.e}</span><b>${i+1}. ${L.name}</b><span>${L.blurb}</span><span class="st">${BEST[L.key]?`<b style="font-size:14px;color:#1d2b4a">🏆 ${BEST[L.key]} </b>`:''}${[0,1,2].map(k=>`<span style="color:${k<(STARS[L.key]||0)?'#eab308':'#cbd5e1'}">★</span>`).join('')}</span></button>`).join('')}</div></div>`;
+ <div class="players">${ns.length?`<b>Who is playing?</b>${ns.map(n=>`<button class="pbtn${n===PL.current?' on':''}" data-p="${esc(n)}"><span>${esc(n)}</span><small>★ ${PL.players[n].total||0}</small></button>`).join('')}<button class="pbtn" data-new="1">➕ New player</button>`:'<span>Tap 💾 Save to keep your points under your name.</span>'}
+ <span style="margin-left:auto" class="diffb" title="Grown-ups can change this with ⚙️">${med?'Medium 🧮':'Easy'}</span></div>
+ <div class="lv">${LEVELS.map((L,i)=>{const k=lkey(L,med),st=c.stars[k]||0,bs=c.best[k];return `<button onclick="play(${i})"><span class="le">${L.e}</span><b>${i+1}. ${L.name}</b><span>${L.blurb}</span><span class="st">${bs?`<b style="font-size:14px;color:#1d2b4a">🏆 ${bs} </b>`:''}${[0,1,2].map(j=>`<span style="color:${j<st?'#eab308':'#cbd5e1'}">★</span>`).join('')}</span></button>`}).join('')}</div></div>`;
+ app.querySelector('.players').addEventListener('click',e=>{const b=e.target.closest('.pbtn');if(!b)return;
+  if(b.dataset.new){PL.current=null;GUEST.stars={};GUEST.best={};GUEST.total=0;saveAll();renderMenu();flash('New player! Tap 💾 Save to keep your points.');return}
+  PL.current=b.dataset.p;saveAll();renderMenu()});
+ setWho();
 }
 renderMenu();
 }

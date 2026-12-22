@@ -28,10 +28,12 @@ A power grid puzzle game for grades 3–5. You are the grid operator for a carto
 - Flip switches to send power around lines knocked out by squirrels, cows, jellyfish, UFOs and solar storms, without overfilling any wire.
 - Plan ahead with the hour-by-hour demand chart: the nuclear plant is slow to change.
 - Seven levels, and the town is a little different every game.
+- Two difficulties, set by a grown-up behind the ⚙️ button (it asks a quick math question first). **Easy** uses numbers from 1 to 9. **Medium** uses numbers from about 10 to 30, and every hour the player copies each building's demand into a calculator and adds it up correctly before the power plants unlock.
+- Players save their points under their own name with 💾 **Save**. After that, their total points, stars and best scores save automatically after every hour.
 
 Each event comes with a short real fact about how electric grids work.
 
-**Play:** open `keep-the-lights-on/index.html` in a browser. Progress (stars and best scores) is saved in that browser.
+**Play:** open `keep-the-lights-on/index.html` in a browser. Players, points, stars and best scores are saved in that browser.
 
 ### [Study Abroad in Time](study-abroad-in-time/index.html)
 

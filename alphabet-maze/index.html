@@ -391,19 +391,21 @@ function makeU(text,mode){
    later, and if speech errors or never starts, clear the queue so the next phrase works. */
 let speechErr='',speechTimer=0;
 function unjam(){const ss=speechSynthesis;try{ss.cancel()}catch(e){}try{ss.pause();ss.resume()}catch(e){}try{ss.cancel()}catch(e){}}
-function speakNow(us){
-  const ss=speechSynthesis;try{ss.cancel()}catch(e){}lastU=us;clearTimeout(speechTimer);let started=false;
+function speakNow(us,queue){
+  const ss=speechSynthesis;
+  if(queue&&(ss.speaking||ss.pending)){lastU=(lastU||[]).concat(us);us.forEach(u=>{try{ss.speak(u)}catch(e){}});return} // wait behind what is playing
+  try{ss.cancel()}catch(e){}lastU=us;clearTimeout(speechTimer);let started=false;
   us.forEach(u=>{const os=u.onstart,oe=u.onerror;
     u.onstart=e=>{started=true;os&&os(e)};
     u.onerror=e=>{const er=e&&e.error;if(er!=='interrupted'&&er!=='canceled'){speechErr=er||'error';setTimeout(unjam,0)}oe&&oe(e)}});
   setTimeout(()=>{try{ss.resume()}catch(e){}us.forEach(u=>{try{ss.speak(u)}catch(e){speechErr=String(e)}});
     speechTimer=setTimeout(()=>{if(!started){speechErr=speechErr||'speech did not start';unjam()}},3000)},60);
 }
-function say(text,delay=0,mode){
+function say(text,delay=0,mode,queue){
   if(!S.sound||!('speechSynthesis' in window)||!text)return;
   if(ttsMode()!=='lang'&&voices.length&&!pickVoice())return; // no voice for this language: stay silent rather than jam the engine
   const parts=(Array.isArray(text)?text:[text]).map(cleanSay).filter(Boolean);if(!parts.length)return;
-  const go=()=>{try{speakNow(parts.map(t=>makeU(t,mode)))}catch(e){}};
+  const go=()=>{try{speakNow(parts.map(t=>makeU(t,mode)),queue)}catch(e){}};
   delay?setTimeout(go,delay):go();
 }
 /* grown-up voice check: play a sample three ways; the grown-up keeps the one that sounds right */
@@ -721,10 +723,12 @@ function done(){
   addPoints(G.wordFails===0?20:5,stage.clientWidth/2,G.slots[0].y);
   pic.firstChild.textContent=w.emoji;
   showWordCard(w);
-  if(S.mode==='words')say([w.say,Lg().praise[Math.random()*Lg().praise.length|0]],250);
-  setTimeout(()=>{if(G.lock)say(w.say)},S.mode==='words'?3000:2600);
+  // word, praise, word again: queued behind the last letter's name so nothing is cut off
+  if(S.mode==='words')say([w.say,Lg().praise[Math.random()*Lg().praise.length|0],w.say],250,undefined,true);
+  else setTimeout(()=>{if(G.lock)say(w.say,0,undefined,true)},2600);
   record(w,G.wordFails===0);G.wi++;
-  setTimeout(()=>{$('#wcard').classList.remove('on');if(G.wi>=G.words.length)finish();else if(S.mode==='vowels')startVowels();else startWord()},WORD_PAUSE);
+  const go=()=>{$('#wcard').classList.remove('on');if(G.wi>=G.words.length)finish();else if(S.mode==='vowels')startVowels();else startWord()};
+  setTimeout(()=>{const t0=Date.now(),wait=()=>{const ss=window.speechSynthesis;if(S.sound&&ss&&(ss.speaking||ss.pending)&&Date.now()-t0<3000)setTimeout(wait,200);else go()};wait()},WORD_PAUSE); // let the speech finish (up to 3 s more)
 }
 function finish(){
   const len=song();confetti(160);

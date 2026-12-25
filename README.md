@@ -24,10 +24,11 @@ A magnetic alphabet board for ages 3–7, in English, Spanish, Russian, Hebrew a
 
 A power grid puzzle game for grades 3–5. You are the grid operator for a cartoon town:
 
-- Set the nuclear and gas plants (plus the uncontrollable solar farm and a grid battery) so power made matches power needed **exactly**, then press **RUN**.
+- Set the nuclear and gas plants (plus the uncontrollable solar and wind farms and a grid battery) so power made matches power needed **exactly**, then press **RUN**.
 - Flip switches to send power around lines knocked out by squirrels, cows, jellyfish, UFOs and solar storms, without overfilling any wire.
 - Plan ahead with the hour-by-hour demand chart: the nuclear plant is slow to change.
-- Seven levels, and the town is a little different every game.
+- In the later levels, a wind farm adds power that changes with the weather (gusts, calm, storm shut-downs), and too much power can be fixed by disconnecting a plant with its 🔌 switch or burning it off in the 🔥 dump load, which costs a few points.
+- Eight levels, and the town is a little different every game.
 - Two difficulties, set by a grown-up behind the ⚙️ button (it asks a quick math question first). **Easy** uses numbers from 1 to 9. **Medium** uses numbers from about 10 to 30, and every hour the player copies each building's demand into a calculator and adds it up correctly before the power plants unlock.
 - Players save their points under their own name with 💾 **Save**. After that, their total points, stars and best scores save automatically after every hour.
 

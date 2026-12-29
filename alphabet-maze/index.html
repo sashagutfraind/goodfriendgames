@@ -367,7 +367,9 @@ function pickVoice(){
   if(!voices.length)loadVoices();
   const c=Lg().tts,norm=v=>v.lang.replace('_','-'),ok=v=>{const l=norm(v).toLowerCase();return l.startsWith(c)||(c==='he'&&l.startsWith('iw'))};
   const cand=voices.filter(ok);if(!cand.length)return null;
-  const rank=v=>{const i=PREF[S.lang].findIndex(p=>norm(v).toLowerCase()===p.toLowerCase());return (i<0?9:i)+(v.localService?0:0.5)};
+  const chosen=S.voiceName&&S.voiceName[S.lang];if(chosen){const f=cand.find(v=>v.name===chosen);if(f)return f}
+  // installed voices first: Edge's online "Natural" voices break after being interrupted
+  const rank=v=>{const i=PREF[S.lang].findIndex(p=>norm(v).toLowerCase()===p.toLowerCase());return (i<0?9:i)+(v.localService?0:20)};
   return cand.sort((x,y)=>rank(x)-rank(y))[0];
 }
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
@@ -390,16 +392,22 @@ function makeU(text,mode){
    English voice) and then stay silent in every language. So: always reset before speaking, speak a moment
    later, and if speech errors or never starts, clear the queue so the next phrase works. */
 let speechErr='',speechTimer=0;
-function unjam(){const ss=speechSynthesis;try{ss.cancel()}catch(e){}try{ss.pause();ss.resume()}catch(e){}try{ss.cancel()}catch(e){}}
+const isEdge=/Edg\//.test(navigator.userAgent);let lastAct=0;
+function unjam(){try{speechSynthesis.cancel()}catch(e){}} // pause()/resume() left Edge's online voices silent for good
 function speakNow(us,queue){
-  const ss=speechSynthesis;
-  if(queue&&(ss.speaking||ss.pending)){lastU=(lastU||[]).concat(us);us.forEach(u=>{try{ss.speak(u)}catch(e){}});return} // wait behind what is playing
-  try{ss.cancel()}catch(e){}lastU=us;clearTimeout(speechTimer);let started=false;
-  us.forEach(u=>{const os=u.onstart,oe=u.onerror;
-    u.onstart=e=>{started=true;os&&os(e)};
-    u.onerror=e=>{const er=e&&e.error;if(er!=='interrupted'&&er!=='canceled'){speechErr=er||'error';setTimeout(unjam,0)}oe&&oe(e)}});
-  setTimeout(()=>{try{ss.resume()}catch(e){}us.forEach(u=>{try{ss.speak(u)}catch(e){speechErr=String(e)}});
-    speechTimer=setTimeout(()=>{if(!started){speechErr=speechErr||'speech did not start';unjam()}},3000)},60);
+  const ss=speechSynthesis,stale=Date.now()-lastAct>8000,busy=(ss.speaking||ss.pending)&&!(stale&&lastAct);
+  if(queue&&busy){lastU=(lastU||[]).concat(us);us.forEach(u=>{try{ss.speak(u)}catch(e){}});return} // wait behind what is playing
+  lastU=us;clearTimeout(speechTimer);let started=false;
+  us.forEach(u=>{const os=u.onstart,oe=u.onerror,oe2=u.onend;
+    u.onstart=e=>{started=true;lastAct=Date.now();os&&os(e)};
+    u.onboundary=()=>{lastAct=Date.now()};
+    u.onend=e=>{lastAct=Date.now();oe2&&oe2(e)};
+    u.onerror=e=>{const er=e&&e.error;lastAct=Date.now();if(er!=='interrupted'&&er!=='canceled')speechErr=er||'error';oe&&oe(e)}});
+  const online=us[0].voice&&!us[0].voice.localService;
+  if(ss.speaking||ss.pending){try{ss.cancel()}catch(e){}}   // only interrupt when something is actually playing
+  const gap=(ss.speaking||ss.pending||busy)?((isEdge||online)?300:80):0;
+  setTimeout(()=>{if(ss.paused){try{ss.resume()}catch(e){}}us.forEach(u=>{try{ss.speak(u)}catch(e){speechErr=String(e)}});lastAct=Date.now();
+    speechTimer=setTimeout(()=>{if(!started){speechErr=speechErr||'speech did not start';unjam()}},online?8000:4000)},gap);
 }
 function say(text,delay=0,mode,queue){
   if(!S.sound||!('speechSynthesis' in window)||!text)return;
@@ -413,6 +421,12 @@ const VMODES=[['voice','Computer voice'],['plain','Computer voice, no vowel mark
 function sampleParts(){const w=(S.mode!=='abc'&&G.words[G.wi])||Lg().words[0];return [w.say,Lg().praise[0]]}
 function renderVoiceCheck(){
   const box=$('#vrows');if(!box)return;box.innerHTML='';const v=pickVoice(),cur=ttsMode();
+  const c=Lg().tts,mine=voices.filter(x=>{const l=x.lang.replace('_','-').toLowerCase();return l.startsWith(c)||(c==='he'&&l.startsWith('iw'))});
+  if(mine.length>1){const row=document.createElement('div');row.className='prow';const sel=document.createElement('select');sel.id='vsel';
+    sel.style.cssText='flex:1;height:44px;border-radius:12px;font:600 16px Rubik,sans-serif;padding:0 8px';
+    mine.forEach(x=>{const o=document.createElement('option');o.value=x.name;o.textContent=x.name+(x.localService?'':' (online)');if(v&&x.name===v.name)o.selected=true;sel.appendChild(o)});
+    sel.addEventListener('change',()=>{S.voiceName=Object.assign({},S.voiceName,{[S.lang]:sel.value});save();renderVoiceCheck()});
+    row.appendChild(sel);box.appendChild(row)}
   VMODES.filter(([m])=>m!=='plain'||S.lang==='he'||S.lang==='ar').forEach(([m,label])=>{
     const row=document.createElement('div');row.className='prow';
     row.innerHTML='<button class="ib vplay"></button><button class="ib vuse"></button>';

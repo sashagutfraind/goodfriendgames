@@ -180,6 +180,7 @@ main{flex:1;position:relative}
     <div class="opt"><span>Players on this device</span><div id="pmg"></div></div>
     <div class="opt" id="srsbox"><span>Word progress</span><p class="hint" id="srs" style="margin:0 2px 8px"></p><button class="ib" id="srsreset">Reset word progress</button></div>
     <div class="opt"><span>Options</span><div class="btns"><button class="ib" id="snd" aria-pressed="true">Sound</button></div></div>
+    <div class="opt" id="spellopts"><span>Spell words extras</span><div class="btns"><button class="ib" id="typeTgl" aria-pressed="false">Type the word: off</button><button class="ib" id="penTgl" aria-pressed="false">Penalty word: off</button></div><p class="hint">Type the word: after spelling with magnets, the child types the word on the keyboard from memory (Hebrew without niqqud; Arabic and Spanish marks optional). Needs that language’s keyboard on the device. Penalty word: any mistake on a word adds one extra word to the round.</p></div>
     <div class="opt"><span>Voice check for this language</span><p class="hint" style="margin:0 2px 8px">Play the sample each way and keep the one that sounds right on this device.</p><div id="vrows"></div><p class="hint" id="vtest"></p></div>
     <div class="btns"><button class="big" id="again">New game</button><button class="big alt" id="closeS">Done</button></div>
   </div>
@@ -205,6 +206,23 @@ main{flex:1;position:relative}
     <button class="big" id="pSave">Save</button>
     <button class="big alt" id="pBack">Back</button>
   </div>
+</div>
+<style>
+#typeov{position:fixed;left:50%;top:40%;translate:-50% 0;z-index:45;width:min(94vw,440px);background:var(--wood);color:#3a2205;border-radius:22px;padding:14px;box-shadow:0 8px 0 var(--wood2),0 16px 34px rgba(0,0,0,.35);text-align:center}
+#typeov[hidden]{display:none}
+#typeov p{margin:0 0 8px;font-weight:800}
+#typein{display:block;width:100%;height:60px;border-radius:16px;border:3px solid #c99456;background:#fffaf0;color:#3a2205;font:800 30px Rubik,sans-serif;text-align:center;padding:0 10px;margin:0 0 10px}
+#typein[lang=he]{font-family:'Noto Sans Hebrew','Arial Hebrew',sans-serif}#typein[lang=ar]{font-family:'Noto Sans Arabic','Geeza Pro',sans-serif}
+#typein.bad{animation:shake .4s}#typein.ok{border-color:#2a9d8f;background:#e9fbf5}
+#typehint{font-size:28px;font-weight:800;color:#b5451b;margin:0 0 8px}#typehint:empty{display:none}
+#typeov .row2{display:flex;gap:8px;justify-content:center}
+#typeov .big{height:50px;font-size:18px;padding:0 20px;margin:0}
+</style>
+<div id="typeov" hidden>
+  <p id="typeq">Now type the word</p>
+  <div id="typehint"></div>
+  <input id="typein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Type the word">
+  <div class="row2"><button class="big" id="typeOk">Check</button></div>
 </div>
 <div id="toast"></div>
 
@@ -464,6 +482,45 @@ let SRS={};try{SRS=JSON.parse(localStorage.getItem('alphabetMazeSRS')||'{}')}cat
 const saveSRS=()=>{try{localStorage.setItem('alphabetMazeSRS',JSON.stringify(SRS))}catch(e){}autosave()};
 const wkey=w=>w.units.join('');
 const bucket=()=>{const k=S.lang+'|'+S.mode;return SRS[k]||(SRS[k]={gc:0,w:{}})};
+/* ---------- typing the word (optional) and penalty word (optional) ---------- */
+const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+function normType(t){
+  t=String(t).trim().toLowerCase().replace(/\s+/g,'');
+  t=t.replace(/[\u0591-\u05C7]/g,'').replace(/[ךםןףץ]/g,c=>FIN[c]);               // Hebrew: no niqqud needed, finals optional
+  t=t.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا');         // Arabic: no harakat, plain alef ok
+  t=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ё/g,'е');          // Spanish accents, Russian ё optional
+  return t;
+}
+function typeTargets(w){const a=[w.units.join('')];if(S.lang==='he')a.push(heMale(w.units));return a.map(normType)}
+let typeTries=0;
+function startTyping(){
+  G.lock=true;const w=G.words[G.wi];typeTries=0;
+  G.slots.forEach(s=>s.el.style.opacity=.12);G.tiles.forEach(t=>{t.el.style.opacity=t.placed?.12:0});
+  const r=stage.getBoundingClientRect();$('#typeov').style.top=Math.round(r.top+r.height*.37)+'px'; // below the picture, above a phone keyboard
+  const inp=$('#typein');inp.value='';inp.className='';inp.lang=S.lang;inp.dir=rtl()?'rtl':'ltr';
+  $('#typehint').textContent='';$('#typeq').textContent=({en:'Now type the word',es:'Ahora escribe la palabra',ru:'Теперь напиши слово',he:'עכשיו הקלידו את המילה',ar:'الآن اكتب الكلمة'})[S.lang];
+  $('#typeov').hidden=false;say(w.say,150,undefined,true);setTimeout(()=>inp.focus(),60);
+}
+function checkTyping(){
+  const w=G.words[G.wi],inp=$('#typein');if(!inp.value.trim()){inp.focus();return}
+  if(typeTargets(w).includes(normType(inp.value))){
+    inp.className='ok';SFX.snap(3);addPoints(10,stage.clientWidth/2,G.slots[0].y);
+    setTimeout(()=>{$('#typeov').hidden=true;G.slots.forEach(s=>s.el.style.opacity='');G.tiles.forEach(t=>t.el.style.opacity='');done()},500);
+    return}
+  typeTries++;G.wordFails++;penalty();SFX.wrong();
+  inp.classList.remove('bad');void inp.offsetWidth;inp.classList.add('bad');
+  if(typeTries>=2){$('#typehint').textContent=w.units.join('');say(w.say,0,undefined,true)}
+  inp.value='';inp.focus();
+}
+function penalty(){
+  if(!S.penalty||S.mode!=='words'||G.penalized)return;G.penalized=true;
+  const left=G.words.slice(G.wi),cand=pool().filter(x=>!left.includes(x));if(!cand.length)return;
+  G.words.push(cand[Math.floor(Math.random()*cand.length)]);
+  $('#prog').innerHTML=G.words.map((_,i)=>`<i class="${i<G.wi?'on':i===G.wi?'now':''}"></i>`).join('');
+  toast(({en:'Extra word added',es:'Palabra extra',ru:'Ещё одно слово',he:'נוספה מילה',ar:'أُضيفت كلمة'})[S.lang]);
+}
+$('#typeOk').addEventListener('click',checkTyping);
+$('#typein').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkTyping()}});
 function pool(){
   const all=Lg().words.map((w,i)=>({w,i})).sort((a,b)=>a.w.units.length-b.w.units.length||a.i-b.i).map(x=>x.w);
   const P=all.slice(0,Math.ceil(all.length*[.4,.75,1][S.level]));
@@ -574,7 +631,7 @@ function startVowels(){
 }
 function hearAll(){const w=G.words[G.wi];if(w)say(w.say)}
 function startWord(){
-  layer.innerHTML='';groove.innerHTML='';G.slots=[];G.tiles=[];G.lock=false;G.wordFails=0;
+  layer.innerHTML='';groove.innerHTML='';G.slots=[];G.tiles=[];G.lock=false;G.wordFails=0;G.penalized=false;
   const w=G.words[G.wi];
   w.units.forEach(u=>makeSlot(u,S.level===0));
   const need=new Set(w.units);
@@ -711,9 +768,10 @@ function place(t,sl){
     say(heSay(t.ch));bubble(tr||'silent',sl.x,sl.y-G.s*.55);
   }else sayTile(t);
   markNext();
-  if(G.slots.every(s=>s.filled))setTimeout(done,350);
+  if(G.slots.every(s=>s.filled))setTimeout(S.mode==='words'&&S.typeWord?startTyping:done,350);
 }
 function wrong(sl,t){
+  penalty();
   G.mistakes++;G.wordFails++;G.streak=0;showStreak();SFX.wrong();
   sl.el.classList.remove('shake');void sl.el.offsetWidth;sl.el.classList.add('shake');
   if(S.level===0||G.wordFails>=3){const right=G.slots.find(s=>!s.filled&&accepts(s,t));if(right){right.el.classList.remove('hint');void right.el.offsetWidth;right.el.classList.add('hint')}}
@@ -783,6 +841,9 @@ function syncUI(){
   $('#casebox').style.display=Lg().cased?'':'none';
   document.querySelectorAll('#casesel button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='up')===!!S.upper));
   $('#srsbox').style.display=S.mode==='abc'?'none':'';
+  $('#spellopts').style.display=S.mode==='words'?'':'none';
+  $('#typeTgl').setAttribute('aria-pressed',!!S.typeWord);$('#typeTgl').textContent='Type the word: '+(S.typeWord?'on':'off');
+  $('#penTgl').setAttribute('aria-pressed',!!S.penalty);$('#penTgl').textContent='Penalty word: '+(S.penalty?'on':'off');
   if(S.mode!=='abc'){const t=srsStats();$('#srs').textContent=`${t.learned} of ${t.total} words learned (got right on 3 visits in a row), ${t.seen} seen so far. New words start short and get longer; missed words come back later in the same game and in the next one; words the child knows come back less and less often (after 1, 2, 4, 8 and 16 games).`}
   $('#srsreset').textContent='Reset word progress';delete $('#srsreset').dataset.armed;
   $('#snd').setAttribute('aria-pressed',S.sound);$('#snd').textContent=S.sound?'Sound on':'Sound off';
@@ -795,6 +856,8 @@ document.querySelectorAll('#casesel button').forEach(btn=>btn.addEventListener('
 $('#snd').addEventListener('click',()=>{S.sound=!S.sound;save();syncUI();if(!S.sound)try{speechSynthesis.cancel()}catch(e){}});
 $('#again').addEventListener('click',()=>{$('#settings').hidden=true;newGame()});
 $('#closeS').addEventListener('click',()=>{$('#settings').hidden=true});
+$('#typeTgl').addEventListener('click',()=>{S.typeWord=!S.typeWord;save();syncUI()});
+$('#penTgl').addEventListener('click',()=>{S.penalty=!S.penalty;save();syncUI()});
 
 $('#srsreset').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to erase progress for this language and game';return}
   delete SRS[S.lang+'|'+S.mode];saveSRS();syncUI();newGame()});
